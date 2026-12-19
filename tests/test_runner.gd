@@ -15,12 +15,17 @@ func _init() -> void:
 	save_mgr.data = {}
 	if save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60: passed += 1
 	else: failed += 1
+	# Create a valid backup before corrupting the primary save.
+	var backup_created := save_mgr.save_game(test_path)
 	var f := FileAccess.open(test_path, FileAccess.WRITE)
-	if f != null:
+	var corruption_applied := f != null
+	if corruption_applied:
 		f.store_string("{CORRUPTED_JSON")
 		f.close()
-	if save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60: passed += 1
-	else: failed += 1
+	if backup_created and corruption_applied and save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60:
+		passed += 1
+	else:
+		failed += 1
 
 	# 2. Vehicle torque curve
 	var veh_cls := preload("res://src/physics/aether_vehicle_controller.gd")

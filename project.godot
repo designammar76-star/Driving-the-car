@@ -72,7 +72,7 @@ pointing/emulate_touch_from_mouse=true
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://data/localization/translations.en.translation", "res://data/localization/translations.ar.translation")
+locale/translations=PackedStringArray("res://data/localization/translations.csv")
 locale/fallback="en"
 
 [physics]
