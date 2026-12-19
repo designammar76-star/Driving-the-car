@@ -11,12 +11,13 @@
 3. Open `project.godot` in Godot and verify zero parser errors.
 4. Run headless unit tests:
    ```bash
-   godot4 --headless --script res://tests/test_runner.gd
+   godot4 --headless --path . --import
+   godot4 --headless --path . res://tests/test_runner.tscn
    ```
 5. Export ARM64 Debug APK:
    ```bash
    mkdir -p build/out
-   godot4 --headless --export-debug "Android Debug ARM64" build/out/aether-drive-m1-debug.apk
+   godot4 --headless --path . --install-android-build-template --export-debug "Android Debug ARM64" build/out/aether-drive-m1-debug.apk
    ```
 6. Install on a connected Android phone:
    ```bash

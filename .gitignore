@@ -12,3 +12,14 @@ __pycache__/
 # Editor files
 .vscode/
 .idea/
+
+# Godot editor/import cache
+.godot/
+
+# Generated Android Gradle project and build outputs
+/android/
+/build/
+
+# Generated from data/localization/translations.csv during import
+/data/localization/translations.en.translation
+/data/localization/translations.ar.translation
