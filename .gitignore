@@ -21,5 +21,4 @@ __pycache__/
 /build/
 
 # Generated from data/localization/translations.csv during import
-/data/localization/translations.en.translation
-/data/localization/translations.ar.translation
+*.translation
