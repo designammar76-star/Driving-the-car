@@ -116,7 +116,10 @@ func _try_read_and_validate(path: String) -> Dictionary:
 	var raw := FileAccess.get_file_as_string(path)
 	if raw.is_empty():
 		return {}
-	var env = JSON.parse_string(raw)
+	var envelope_parser := JSON.new()
+	if envelope_parser.parse(raw) != OK:
+		return {}
+	var env: Variant = envelope_parser.data
 	if typeof(env) != TYPE_DICTIONARY:
 		return {}
 	if not env.has("checksum") or not env.has("payload"):
@@ -124,7 +127,10 @@ func _try_read_and_validate(path: String) -> Dictionary:
 	var payload: String = str(env["payload"])
 	if compute_checksum(payload) != str(env["checksum"]):
 		return {}
-	var parsed_payload = JSON.parse_string(payload)
+	var payload_parser := JSON.new()
+	if payload_parser.parse(payload) != OK:
+		return {}
+	var parsed_payload: Variant = payload_parser.data
 	if typeof(parsed_payload) != TYPE_DICTIONARY:
 		return {}
 	return parsed_payload
