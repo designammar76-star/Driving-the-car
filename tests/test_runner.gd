@@ -1,7 +1,7 @@
-extends SceneTree
+extends Node
 ## Headless automated verification for Milestones 1 through 5.
 
-func _init() -> void:
+func _ready() -> void:
 	var passed := 0
 	var failed := 0
 
@@ -61,4 +61,4 @@ func _init() -> void:
 	save_mgr.free()
 
 	print("AETHER DRIVE M5 TESTS — PASSED: %d | FAILED: %d" % [passed, failed])
-	quit(0 if failed == 0 else 1)
+	get_tree().quit(0 if failed == 0 else 1)

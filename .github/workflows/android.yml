@@ -119,7 +119,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path "$AETHER_PROJECT_DIR" --script res://tests/test_runner.gd
+          godot --headless --path "$AETHER_PROJECT_DIR" res://tests/test_runner.tscn
 
       - name: Export ARM64 Debug APK
         shell: bash
