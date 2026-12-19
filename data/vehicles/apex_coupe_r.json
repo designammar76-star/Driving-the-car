@@ -1,0 +1,100 @@
+{
+  "id": "apex_coupe_r",
+  "display_name": "Apex Coupe R",
+  "category": "supercar",
+  "mass_kg": 1380.0,
+  "wheel_radius_m": 0.35,
+  "wheelbase_m": 2.68,
+  "track_width_m": 1.84,
+  "suspension_rest_m": 0.36,
+  "suspension_stiffness": 46000.0,
+  "suspension_damping": 5800.0,
+  "max_steer_deg": 30.0,
+  "final_drive": 3.55,
+  "reverse_ratio": -3.1,
+  "gear_ratios": [
+    3.4,
+    2.22,
+    1.6,
+    1.24,
+    1.0,
+    0.8,
+    0.67
+  ],
+  "idle_rpm": 1000.0,
+  "max_rpm": 8600.0,
+  "shift_up_rpm": 8200.0,
+  "shift_down_rpm": 3100.0,
+  "torque_curve_nm": [
+    [
+      1000,
+      260
+    ],
+    [
+      2800,
+      460
+    ],
+    [
+      4800,
+      610
+    ],
+    [
+      6800,
+      650
+    ],
+    [
+      8600,
+      560
+    ]
+  ],
+  "drivetrain": "RWD",
+  "brake_force_n": 14800.0,
+  "brake_bias_front": 0.64,
+  "aero_drag_coeff": 0.28,
+  "aero_downforce": 2.65,
+  "lateral_grip": 1.34,
+  "longitudinal_grip": 1.28,
+  "fuel_capacity_l": 70.0,
+  "wheels": [
+    {
+      "name": "wheel_fl",
+      "pos": [
+        -0.9,
+        0.36,
+        -1.32
+      ],
+      "steerable": true,
+      "driven": false
+    },
+    {
+      "name": "wheel_fr",
+      "pos": [
+        0.9,
+        0.36,
+        -1.32
+      ],
+      "steerable": true,
+      "driven": false
+    },
+    {
+      "name": "wheel_rl",
+      "pos": [
+        -0.93,
+        0.36,
+        1.36
+      ],
+      "steerable": false,
+      "driven": true
+    },
+    {
+      "name": "wheel_rr",
+      "pos": [
+        0.93,
+        0.36,
+        1.36
+      ],
+      "steerable": false,
+      "driven": true
+    }
+  ]
+}

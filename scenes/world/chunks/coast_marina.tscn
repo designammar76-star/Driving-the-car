@@ -1,0 +1,69 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="StandardMaterial3D" id="MatGround"]
+albedo_color = Color(0.74, 0.67, 0.50, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="MatRoad"]
+albedo_color = Color(0.16, 0.17, 0.19, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="MatAccent"]
+albedo_color = Color(0.28, 0.34, 0.24, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="MatWater"]
+albedo_color = Color(0.06, 0.36, 0.56, 0.82)
+roughness = 0.12
+metallic = 0.15
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(250, 0.4, 250)
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(250, 0.4, 250)
+
+[node name="CoastMarina" type="Node3D"]
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GroundBody"]
+mesh = SubResource("FloorMesh")
+material_override = SubResource("MatGround")
+
+[node name="MainRoad" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+size = Vector3(14, 0.08, 250)
+material = SubResource("MatRoad")
+
+[node name="CrossRoad" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+size = Vector3(250, 0.08, 14)
+material = SubResource("MatRoad")
+
+[node name="OceanPlane" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0.02, 40)
+size = Vector3(140, 0.2, 250)
+material = SubResource("MatWater")
+
+[node name="Prop_0" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.0, 7.0, -24.0)
+use_collision = true
+size = Vector3(22.0, 14.0, 26.0)
+material = SubResource("MatAccent")
+
+[node name="Prop_1" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.0, 0.8, -10.0)
+use_collision = true
+size = Vector3(36.0, 0.5, 8.0)
+material = SubResource("MatAccent")
+
+[node name="Prop_2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.0, 0.8, 26.0)
+use_collision = true
+size = Vector3(36.0, 0.5, 8.0)
+material = SubResource("MatAccent")

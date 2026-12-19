@@ -1,0 +1,101 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vehicles/aether_gt_sedan.glb" id="1_car"]
+[ext_resource type="Script" path="res://src/physics/aether_vehicle_controller.gd" id="2_phys"]
+[ext_resource type="Script" path="res://src/physics/vehicle_camera_rig.gd" id="3_cam"]
+[ext_resource type="Script" path="res://src/audio/vehicle_audio_synth.gd" id="4_aud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/driving_hud.tscn" id="5_hud"]
+[ext_resource type="Script" path="res://src/world/world_streamer.gd" id="6_str"]
+[ext_resource type="Script" path="res://src/traffic/traffic_manager.gd" id="7_trf"]
+[ext_resource type="Script" path="res://src/world/weather_system.gd" id="8_wth"]
+[ext_resource type="Script" path="res://src/world/day_night_cycle.gd" id="9_dnc"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.14, 0.30, 0.54, 1)
+sky_horizon_color = Color(0.68, 0.77, 0.87, 1)
+
+[sub_resource type="Sky" id="SkyRes"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="EnvRes"]
+background_mode = 2
+sky = SubResource("SkyRes")
+tonemap_mode = 2
+ambient_light_source = 3
+fog_enabled = true
+fog_density = 0.0022
+fog_light_color = Color(0.68, 0.77, 0.87, 1)
+
+[sub_resource type="BoxShape3D" id="CarBodyShape"]
+size = Vector3(1.88, 1.05, 4.55)
+
+[node name="MetropolisWorld" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("EnvRes")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 60, 0)
+shadow_enabled = true
+
+[node name="WorldStreamer" type="Node3D" parent="." node_paths=PackedStringArray("target_node")]
+script = ExtResource("6_str")
+target_node = NodePath("../PlayerVehicle")
+
+[node name="TrafficManager" type="Node3D" parent="." node_paths=PackedStringArray("player_vehicle")]
+script = ExtResource("7_trf")
+player_vehicle = NodePath("../PlayerVehicle")
+
+[node name="PlayerVehicle" type="RigidBody3D" parent="." node_paths=PackedStringArray("model_root")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.65, 18.0)
+script = ExtResource("2_phys")
+model_root = NodePath("Model")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlayerVehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+shape = SubResource("CarBodyShape")
+
+[node name="Model" parent="PlayerVehicle" instance=ExtResource("1_car")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.05, 0)
+
+[node name="HeadlightL" type="SpotLight3D" parent="PlayerVehicle"]
+transform = Transform3D(1, 0, 0, 0, 0.99, 0.14, 0, -0.14, 0.99, -0.62, 0.55, -2.25)
+visible = false
+light_energy = 4.0
+spot_range = 44.0
+spot_angle = 32.0
+
+[node name="HeadlightR" type="SpotLight3D" parent="PlayerVehicle"]
+transform = Transform3D(1, 0, 0, 0, 0.99, 0.14, 0, -0.14, 0.99, 0.62, 0.55, -2.25)
+visible = false
+light_energy = 4.0
+spot_range = 44.0
+spot_angle = 32.0
+
+[node name="VehicleAudio" type="AudioStreamPlayer" parent="PlayerVehicle"]
+script = ExtResource("4_aud")
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target_vehicle", "camera")]
+script = ExtResource("3_cam")
+target_vehicle = NodePath("../PlayerVehicle")
+camera = NodePath("Camera3D")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 4.0, 2.8, 25.0)
+current = true
+fov = 62.0
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="DrivingHUD" parent="CanvasLayer" instance=ExtResource("5_hud")]
+
+[node name="WeatherSystem" type="Node" parent="." node_paths=PackedStringArray("world_env", "sun_light", "player_vehicle")]
+script = ExtResource("8_wth")
+world_env = NodePath("../WorldEnvironment")
+sun_light = NodePath("../SunLight")
+player_vehicle = NodePath("../PlayerVehicle")
+
+[node name="DayNightCycle" type="Node" parent="." node_paths=PackedStringArray("sun_light", "world_env")]
+script = ExtResource("9_dnc")
+sun_light = NodePath("../SunLight")
+world_env = NodePath("../WorldEnvironment")

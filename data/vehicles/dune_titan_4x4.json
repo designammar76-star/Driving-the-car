@@ -1,0 +1,99 @@
+{
+  "id": "dune_titan_4x4",
+  "display_name": "Dune Titan 4x4",
+  "category": "offroad",
+  "mass_kg": 2280.0,
+  "wheel_radius_m": 0.44,
+  "wheelbase_m": 2.9,
+  "track_width_m": 1.92,
+  "suspension_rest_m": 0.56,
+  "suspension_stiffness": 42000.0,
+  "suspension_damping": 5400.0,
+  "max_steer_deg": 30.0,
+  "final_drive": 4.1,
+  "reverse_ratio": -3.4,
+  "gear_ratios": [
+    3.85,
+    2.4,
+    1.72,
+    1.28,
+    1.0,
+    0.81
+  ],
+  "idle_rpm": 850.0,
+  "max_rpm": 6200.0,
+  "shift_up_rpm": 5650.0,
+  "shift_down_rpm": 2200.0,
+  "torque_curve_nm": [
+    [
+      850,
+      320
+    ],
+    [
+      1800,
+      520
+    ],
+    [
+      3200,
+      610
+    ],
+    [
+      4500,
+      570
+    ],
+    [
+      6200,
+      440
+    ]
+  ],
+  "drivetrain": "AWD",
+  "brake_force_n": 13200.0,
+  "brake_bias_front": 0.58,
+  "aero_drag_coeff": 0.46,
+  "aero_downforce": 0.6,
+  "lateral_grip": 1.06,
+  "longitudinal_grip": 1.26,
+  "fuel_capacity_l": 95.0,
+  "wheels": [
+    {
+      "name": "wheel_fl",
+      "pos": [
+        -0.96,
+        0.56,
+        -1.45
+      ],
+      "steerable": true,
+      "driven": true
+    },
+    {
+      "name": "wheel_fr",
+      "pos": [
+        0.96,
+        0.56,
+        -1.45
+      ],
+      "steerable": true,
+      "driven": true
+    },
+    {
+      "name": "wheel_rl",
+      "pos": [
+        -0.96,
+        0.56,
+        1.45
+      ],
+      "steerable": false,
+      "driven": true
+    },
+    {
+      "name": "wheel_rr",
+      "pos": [
+        0.96,
+        0.56,
+        1.45
+      ],
+      "steerable": false,
+      "driven": true
+    }
+  ]
+}

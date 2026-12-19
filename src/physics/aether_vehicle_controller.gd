@@ -1,0 +1,234 @@
+extends RigidBody3D
+## Custom 4-wheel raycast suspension + Pacejka-inspired tire grip + RPM/gearbox controller.
+## Designed for deterministic 60 Hz mobile stability without VehicleBody3D jitter.
+
+@export var spec_path: String = "res://data/vehicles/aether_gt_sedan.json"
+@export var model_root: Node3D
+@export var automatic_transmission: bool = true
+
+var spec: Dictionary = {}
+var _wheels: Array[Dictionary] = []
+var _steer_angle: float = 0.0
+var _wheel_spin: float = 0.0
+var _rpm: float = 900.0
+var _gear: int = 1 # -1 = R, 0 = N, 1..6
+var _shift_cooldown: float = 0.0
+var _fuel_l: float = 62.0
+var _headlights_on: bool = false
+var _speed_kmh: float = 0.0
+var _surface_grip_mult: float = 1.0 # Updated by WeatherSystem in M6
+
+func _ready() -> void:
+	_load_spec()
+	mass = float(spec.get("mass_kg", 1540.0))
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.0, 0.35, 0.05)
+	_fuel_l = float(spec.get("fuel_capacity_l", 62.0))
+	_rpm = float(spec.get("idle_rpm", 900.0))
+	_setup_wheel_nodes()
+	EventBus.vehicle_headlights_toggled.connect(_on_headlights_toggled)
+
+func _load_spec() -> void:
+	if not FileAccess.file_exists(spec_path):
+		push_error("Vehicle spec missing: %s" % spec_path)
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(spec_path))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		spec = parsed
+
+func _setup_wheel_nodes() -> void:
+	_wheels.clear()
+	for w in spec.get("wheels", []):
+		var p: Array = w["pos"]
+		var node_ref: Node3D = null
+		if model_root != null:
+			node_ref = model_root.find_child(str(w["name"]), true, false)
+		_wheels.append({
+			"name": str(w["name"]),
+			"local_pos": Vector3(float(p[0]), float(p[1]), float(p[2])),
+			"steerable": bool(w.get("steerable", false)),
+			"driven": bool(w.get("driven", false)),
+			"compression": 0.0,
+			"prev_compression": 0.0,
+			"grounded": false,
+			"visual": node_ref
+		})
+
+func _physics_process(delta: float) -> void:
+	if spec.is_empty():
+		return
+
+	var throttle := Input.get_action_strength("throttle")
+	var brake := Input.get_action_strength("brake")
+	var steer_in := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
+	var handbrake := Input.get_action_strength("handbrake") > 0.5
+
+	# Speed & forward axis (Godot vehicle forward is -Z)
+	var forward_dir := -global_transform.basis.z
+	var forward_speed := linear_velocity.dot(forward_dir)
+	_speed_kmh = forward_speed * 3.6
+
+	# Driving mode assists (SIMULATION / SPORT / ARCADE)
+	var mode := GameManager.active_driving_mode
+	var steer_rate := 5.5 if mode == "SIMULATION" else (7.0 if mode == "SPORT" else 9.0)
+	var max_steer_rad := deg_to_rad(float(spec.get("max_steer_deg", 32.0)))
+	# Speed-sensitive steering reduction for mobile stability
+	var speed_factor := clampf(1.0 - absf(_speed_kmh) / 260.0, 0.38, 1.0)
+	var target_steer := steer_in * max_steer_rad * speed_factor
+	_steer_angle = move_toward(_steer_angle, target_steer, steer_rate * delta)
+
+	# Reverse auto-switch when stopped and holding brake
+	if automatic_transmission and _shift_cooldown <= 0.0:
+		if absf(forward_speed) < 1.2 and brake > 0.2 and throttle < 0.1:
+			_gear = -1
+		elif _gear == -1 and throttle > 0.2 and forward_speed > -1.0:
+			_gear = 1
+
+	var engine_torque := _update_drivetrain(forward_speed, throttle, brake, delta)
+
+	# Aerodynamic drag & downforce
+	var spd := linear_velocity.length()
+	var drag_coeff := float(spec.get("aero_drag_coeff", 0.30))
+	var drag_force := -linear_velocity * spd * drag_coeff * 1.4
+	apply_central_force(drag_force)
+	apply_central_force(-global_transform.basis.y * (spd * spd * float(spec.get("aero_downforce", 1.45))))
+
+	# Raycast 4-wheel suspension + tire forces
+	var space := get_world_3d().direct_space_state
+	var rest_len := float(spec.get("suspension_rest_m", 0.42))
+	var radius := float(spec.get("wheel_radius_m", 0.34))
+	var stiffness := float(spec.get("suspension_stiffness", 34000.0))
+	var damping := float(spec.get("suspension_damping", 4600.0))
+	var lat_grip_base := float(spec.get("lateral_grip", 1.18)) * _surface_grip_mult
+	var lon_grip_base := float(spec.get("longitudinal_grip", 1.12)) * _surface_grip_mult
+	if mode == "ARCADE":
+		lat_grip_base *= 1.25
+		lon_grip_base *= 1.20
+
+	var exclude := [get_rid()]
+	var drive_input := throttle if _gear > 0 else (-brake if _gear < 0 else 0.0)
+	var brake_input := brake if _gear >= 0 else throttle
+
+	for w in _wheels:
+		var origin := to_global(w["local_pos"])
+		var down := -global_transform.basis.y
+		var ray_end := origin + down * (rest_len + radius)
+		var q := PhysicsRayQueryParameters3D.create(origin, ray_end)
+		q.exclude = exclude
+		var hit := space.intersect_ray(q)
+
+		if hit.is_empty():
+			w["grounded"] = false
+			w["prev_compression"] = w["compression"]
+			w["compression"] = move_toward(w["compression"], 0.0, 4.0 * delta)
+			_update_wheel_visual(w, radius, rest_len)
+			continue
+
+		w["grounded"] = true
+		var hit_pos: Vector3 = hit["position"]
+		var hit_nrm: Vector3 = hit["normal"]
+		var dist := origin.distance_to(hit_pos)
+		var compression := clampf((rest_len + radius - dist) / rest_len, 0.0, 1.0)
+		var comp_vel := (compression - float(w["prev_compression"])) / maxf(delta, 0.001)
+		w["prev_compression"] = compression
+		w["compression"] = compression
+
+		# Spring + damper vertical force
+		var spring_f := maxf(0.0, compression * stiffness + comp_vel * damping)
+		var rel_pos := hit_pos - global_position
+		apply_force(hit_nrm * spring_f, rel_pos)
+
+		# Wheel orientation frame
+		var steer_local := _steer_angle if bool(w["steerable"]) else 0.0
+		var wheel_basis := global_transform.basis.rotated(global_transform.basis.y, steer_local)
+		var w_forward := -wheel_basis.z
+		var w_right := wheel_basis.x
+		var point_vel := linear_velocity + angular_velocity.cross(rel_pos)
+
+		# Lateral grip (Pacejka-inspired tanh saturation for controllable slides/drift)
+		var v_lat := point_vel.dot(w_right)
+		var drift_factor := 0.38 if (handbrake and not bool(w["steerable"])) else 1.0
+		var lat_force := -tanh(v_lat * 0.42) * spring_f * lat_grip_base * drift_factor
+		apply_force(w_right * lat_force, rel_pos)
+
+		# Longitudinal drive & brake force (with simple ABS + TCS)
+		var lon_force := 0.0
+		if bool(w["driven"]):
+			var wheel_force := (engine_torque * absf(drive_input)) / maxf(radius, 0.1)
+			lon_force += wheel_force * (1.0 if drive_input >= 0.0 else -1.0) * 0.5
+		if brake_input > 0.05:
+			var bias := float(spec.get("brake_bias_front", 0.62)) if bool(w["steerable"]) else (1.0 - float(spec.get("brake_bias_front", 0.62)))
+			var v_lon := point_vel.dot(w_forward)
+			var abs_mult := 0.92 if (mode != "SIMULATION" and absf(v_lon) > 2.0) else 1.0
+			lon_force += -signf(v_lon) * float(spec.get("brake_force_n", 11500.0)) * brake_input * bias * abs_mult
+		if handbrake and not bool(w["steerable"]):
+			var v_lon_hb := point_vel.dot(w_forward)
+			lon_force += -signf(v_lon_hb) * 4200.0
+
+		var max_lon := spring_f * lon_grip_base
+		lon_force = clampf(lon_force, -max_lon, max_lon)
+		apply_force(w_forward * lon_force, rel_pos)
+
+		_update_wheel_visual(w, radius, dist - radius)
+
+	# Spin visual wheels
+	_wheel_spin += (forward_speed / maxf(radius, 0.1)) * delta
+	_fuel_l = maxf(0.0, _fuel_l - (0.002 + throttle * 0.015) * delta)
+	var fuel_ratio := _fuel_l / maxf(float(spec.get("fuel_capacity_l", 62.0)), 1.0)
+	EventBus.vehicle_telemetry_updated.emit(_speed_kmh, _rpm, float(spec.get("max_rpm", 7500.0)), _gear, fuel_ratio)
+
+func _update_drivetrain(forward_speed: float, throttle: float, brake: float, delta: float) -> float:
+	_shift_cooldown = maxf(0.0, _shift_cooldown - delta)
+	var ratios: Array = spec.get("gear_ratios", [3.55, 2.28, 1.64, 1.24, 1.0, 0.79])
+	var final_drive := float(spec.get("final_drive", 3.73))
+	var radius := float(spec.get("wheel_radius_m", 0.34))
+	var idle_rpm := float(spec.get("idle_rpm", 900.0))
+	var max_rpm := float(spec.get("max_rpm", 7500.0))
+
+	var ratio := float(spec.get("reverse_ratio", -3.15)) if _gear < 0 else (float(ratios[clampi(_gear - 1, 0, ratios.size() - 1)]) if _gear > 0 else 0.0)
+	var wheel_rpm := (absf(forward_speed) / maxf(2.0 * PI * radius, 0.1)) * 60.0
+	var target_rpm := clampf(maxf(idle_rpm, wheel_rpm * absf(ratio) * final_drive), idle_rpm, max_rpm)
+	if _gear == 0:
+		target_rpm = lerpf(idle_rpm, max_rpm * 0.9, throttle)
+	_rpm = lerpf(_rpm, target_rpm, 8.5 * delta)
+
+	if automatic_transmission and _gear > 0 and _shift_cooldown <= 0.0:
+		if _rpm >= float(spec.get("shift_up_rpm", 6950.0)) and _gear < ratios.size():
+			_gear += 1
+			_shift_cooldown = 0.32
+		elif _rpm <= float(spec.get("shift_down_rpm", 2650.0)) and _gear > 1:
+			_gear -= 1
+			_shift_cooldown = 0.32
+
+	return sample_torque_nm(spec, _rpm) * absf(ratio) * final_drive
+
+static func sample_torque_nm(vehicle_spec: Dictionary, rpm: float) -> float:
+	var curve: Array = vehicle_spec.get("torque_curve_nm", [[900, 200], [5000, 450], [7500, 350]])
+	if curve.is_empty():
+		return 300.0
+	if rpm <= float(curve[0][0]):
+		return float(curve[0][1])
+	for i in range(curve.size() - 1):
+		var r0 := float(curve[i][0])
+		var t0 := float(curve[i][1])
+		var r1 := float(curve[i + 1][0])
+		var t1 := float(curve[i + 1][1])
+		if rpm <= r1:
+			var t := (rpm - r0) / maxf(r1 - r0, 1.0)
+			return lerpf(t0, t1, t)
+	return float(curve[curve.size() - 1][1])
+
+func _update_wheel_visual(w: Dictionary, radius: float, travel_len: float) -> void:
+	var vis: Node3D = w["visual"]
+	if vis == null:
+		return
+	var rest_pos: Vector3 = w["local_pos"]
+	vis.position.y = rest_pos.y - clampf(travel_len, 0.05, 0.65)
+	var steer_y := _steer_angle if bool(w["steerable"]) else 0.0
+	vis.rotation = Vector3(_wheel_spin, steer_y, 0.0)
+
+func _on_headlights_toggled(enabled: bool) -> void:
+	_headlights_on = enabled
+	var lights := find_children("Headlight*", "SpotLight3D", true, false)
+	for l in lights:
+		(l as SpotLight3D).visible = enabled
