@@ -2,7 +2,7 @@ name: AETHER DRIVE Android Infrastructure Preflight
 
 on:
   push:
-    branches: [fix/android-export-infrastructure]
+    branches: [main, fix/android-export-infrastructure]
     paths:
       - 'project.godot'
       - 'export_presets.cfg'
