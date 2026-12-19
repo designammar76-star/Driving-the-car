@@ -1,0 +1,37 @@
+name: AETHER DRIVE - Export Configuration Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/aether-inspect-details.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project and audit Android settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _inspect
+          unzip -q aether_drive_v1_playable.zip -d _inspect
+          ROOT="$(dirname "$(find _inspect -type f -name project.godot -print -quit)")"
+          test -f "$ROOT/export_presets.cfg"
+          echo "PROJECT_ROOT=$ROOT"
+          echo "===== EXPORT PRESETS (redacted) ====="
+          awk 'BEGIN{IGNORECASE=1} /^[[:space:]]*[^;].*(password|keystore|secret|token)[^=]*=/ {sub(/=.*/, "=[REDACTED]"); print; next} {print}' "$ROOT/export_presets.cfg"
+          echo "===== BUILD GUIDE ====="
+          if [ -f "$ROOT/BUILD_AND_TEST.md" ]; then cat "$ROOT/BUILD_AND_TEST.md"; else echo "MISSING BUILD_AND_TEST.md"; fi
+          echo "===== PACKAGED WORKFLOWS ====="
+          find "$ROOT/.github" -type f -maxdepth 5 -print 2>/dev/null | sort || true
+          while IFS= read -r wf; do
+            echo "--- $wf"
+            awk 'BEGIN{IGNORECASE=1} /^[[:space:]]*[^#].*(password|keystore|secret|token)[^=]*=/ {sub(/=.*/, "=[REDACTED]"); print; next} {print}' "$wf"
+          done < <(find "$ROOT/.github/workflows" -type f \( -name '*.yml' -o -name '*.yaml' \) 2>/dev/null)
