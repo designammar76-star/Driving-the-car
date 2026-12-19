@@ -18,7 +18,7 @@ func _refresh() -> void:
 	for m in _fsm.catalog:
 		var mid := str(m["id"])
 		var st := _fsm.get_mission_state(mid, SaveManager.data)
-		var st_label := ["LOCKED", "AVAILABLE", "ACTIVE", "COMPLETED", "FAILED"][int(st)]
+		var st_label: String = ["LOCKED", "AVAILABLE", "ACTIVE", "COMPLETED", "FAILED"][int(st)]
 		var title := str(m["title_ar"] if ar else m["title_en"])
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(0, 54)
