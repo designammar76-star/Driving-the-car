@@ -1,0 +1,43 @@
+name: Build AETHER DRIVE Android APK (M1)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Godot 4.3 & Export Templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Run Headless Unit Tests
+        run: godot --headless --script res://tests/test_runner.gd
+
+      - name: Export ARM64 Debug APK
+        run: |
+          mkdir -p build/out
+          godot --headless --export-debug "Android Debug ARM64" build/out/aether-drive-m1-debug.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-drive-m1-debug-apk
+          path: build/out/aether-drive-m1-debug.apk
