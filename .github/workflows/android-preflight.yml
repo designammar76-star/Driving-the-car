@@ -1,0 +1,125 @@
+name: AETHER DRIVE Android Infrastructure Preflight
+
+on:
+  push:
+    branches: [fix/android-export-infrastructure]
+    paths:
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'data/**'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/android-preflight.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aether-drive-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Godot 4.3 + Android toolchain (no APK export)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Locate Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager missing under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Install pinned Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
+          sdkmanager --list_installed
+
+      - name: Verify pinned Godot and Android prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_VERSION="$(godot --version)"
+          case "$GODOT_VERSION" in
+            4.3.stable*) ;;
+            *) echo "::error::Expected Godot 4.3 stable, found: $GODOT_VERSION"; exit 1 ;;
+          esac
+          TEMPLATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.3.stable"
+          test -s "$TEMPLATE_DIR/version.txt"
+          grep -Fxq "4.3.stable" "$TEMPLATE_DIR/version.txt"
+          for template in android_debug.apk android_release.apk android_source.zip; do
+            test -s "$TEMPLATE_DIR/$template" || {
+              echo "::error::Missing Android export template: $TEMPLATE_DIR/$template"
+              exit 1
+            }
+          done
+          unzip -tq "$TEMPLATE_DIR/android_source.zip"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -s "$ANDROID_NDK_ROOT/source.properties"
+          test -x "$ANDROID_NDK_ROOT/ndk-build"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+          grep -Fq 'gradle_build/use_gradle_build=true' export_presets.cfg
+          grep -Fq 'architectures/arm64-v8a=true' export_presets.cfg
+          java -version
+          echo "Godot and Android prerequisites: PASS"
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$GITHUB_WORKSPACE" --import
+          for locale in en ar; do
+            translation_file="$GITHUB_WORKSPACE/data/localization/translations.$locale.translation"
+            test -s "$translation_file" || {
+              echo "::error::Missing generated translation resource: $translation_file"
+              exit 1
+            }
+          done
+          echo "Project import and localization: PASS"
+
+      - name: Run headless project tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$GITHUB_WORKSPACE" res://tests/test_runner.tscn
