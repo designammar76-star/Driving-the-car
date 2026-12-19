@@ -133,6 +133,14 @@ jobs:
           set -euo pipefail
           godot --version
           godot --headless --path "$AETHER_PROJECT_DIR" --import
+          for locale in en ar; do
+            translation_file="$AETHER_PROJECT_DIR/data/localization/translations.$locale.translation"
+            if [ ! -s "$translation_file" ]; then
+              echo "::error::Missing generated translation resource: $translation_file"
+              exit 1
+            fi
+          done
+          echo "Localization import: PASS"
 
       - name: Run headless unit tests
         shell: bash
