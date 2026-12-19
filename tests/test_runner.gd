@@ -16,14 +16,15 @@ func _init() -> void:
 	if save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60: passed += 1
 	else: failed += 1
 	var f := FileAccess.open(test_path, FileAccess.WRITE)
-	f.store_string("{CORRUPTED_JSON")
-	f.close()
+	if f != null:
+		f.store_string("{CORRUPTED_JSON")
+		f.close()
 	if save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60: passed += 1
 	else: failed += 1
 
 	# 2. Vehicle torque curve
 	var veh_cls := preload("res://src/physics/aether_vehicle_controller.gd")
-	var spec := JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/aether_gt_sedan.json"))
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/aether_gt_sedan.json"))
 	if absf(veh_cls.sample_torque_nm(spec, 5000.0) - 480.0) < 0.5: passed += 1
 	else: failed += 1
 
@@ -35,7 +36,7 @@ func _init() -> void:
 	# 4. Mission FSM + Economy reward + Garage upgrade
 	var fsm := preload("res://src/gameplay/mission_state_machine.gd").new()
 	fsm.load_catalog()
-	var d := save_mgr.create_default_save()
+	var d: Dictionary = save_mgr.create_default_save()
 	var before_money := int(d["player"]["money"])
 	if fsm.complete_mission("ch1_first_ignition", d) and int(d["player"]["money"]) == before_money + 5000:
 		passed += 1
