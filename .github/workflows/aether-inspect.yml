@@ -17,66 +17,49 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Extract and inspect project archive
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="aether_drive_v1_playable.zip"
-          test -f "$ARCHIVE" || { echo "::error::Missing $ARCHIVE"; exit 1; }
           mkdir -p _inspect/project
-          unzip -q "$ARCHIVE" -d _inspect/project
-
+          unzip -q aether_drive_v1_playable.zip -d _inspect/project
+          ROOT="$(dirname "$(find _inspect/project -type f -name project.godot -print -quit)")"
+          test -n "$ROOT"
           REPORT="$GITHUB_WORKSPACE/aether-inspection.txt"
           {
-            echo "AETHER DRIVE PROJECT INSPECTION"
-            echo "Archive: $ARCHIVE"
-            echo "Archive size: $(stat -c%s "$ARCHIVE") bytes"
+            echo "PROJECT ROOT: $ROOT"
             echo
-            echo "=== PROJECT ROOT CANDIDATES ==="
-            find _inspect/project -type f -name project.godot -print
+            echo "=== PROJECT CONFIG ==="
+            grep -E '^(config/name|config/features|run/main_scene|config/version|renderer/)' "$ROOT/project.godot" || true
             echo
-            echo "=== EXPORT PRESET FILES ==="
-            find _inspect/project -type f -name export_presets.cfg -print
+            echo "=== EXPORT PRESETS (credentials redacted) ==="
+            if [ -f "$ROOT/export_presets.cfg" ]; then
+              awk 'BEGIN{IGNORECASE=1} /^[[:space:]]*[^;].*(password|keystore|secret|alias)[^=]*=/ {sub(/=.*/, "=[REDACTED]"); print; next} {print}' "$ROOT/export_presets.cfg"
+            else
+              echo "MISSING export_presets.cfg"
+            fi
             echo
-            echo "=== GODOT CONFIGURATION ==="
-            while IFS= read -r file; do
-              echo "--- $file"
-              grep -E '^(config/name|config/features|run/main_scene|config/version|renderer/)' "$file" || true
-            done < <(find _inspect/project -type f -name project.godot -print)
+            echo "=== BUILD_AND_TEST.md ==="
+            if [ -f "$ROOT/BUILD_AND_TEST.md" ]; then cat "$ROOT/BUILD_AND_TEST.md"; else echo "MISSING"; fi
             echo
-            echo "=== EXPORT PRESET SUMMARY (sensitive values omitted) ==="
-            while IFS= read -r file; do
-              echo "--- $file"
-              grep -E '^\[preset\.|^name=|^platform=|^runnable=|^export_filter=|^include_filter=|^exclude_filter=|^export_path=' "$file" | sed -E 's/(password|keystore|secret)[^=]*=.*/\\1=[REDACTED]/I' || true
-            done < <(find _inspect/project -type f -name export_presets.cfg -print)
+            echo "=== PACKAGED WORKFLOWS ==="
+            find "$ROOT/.github" -maxdepth 4 -type f -print 2>/dev/null | sort || true
+            while IFS= read -r wf; do
+              echo "--- $wf"
+              awk 'BEGIN{IGNORECASE=1} /^[[:space:]]*[^#].*(password|keystore|secret|token)[^=]*=/ {sub(/=.*/, "=[REDACTED]"); print; next} {print}' "$wf"
+            done < <(find "$ROOT/.github/workflows" -type f -name '*.yml' -o -name '*.yaml' 2>/dev/null)
             echo
-            echo "=== PROJECT FILE COUNTS ==="
-            printf 'Total files: '
-            find _inspect/project -type f | wc -l
-            printf 'GDScript files: '
-            find _inspect/project -type f -name '*.gd' | wc -l
-            printf 'Scenes: '
-            find _inspect/project -type f -name '*.tscn' | wc -l
-            printf 'GLB assets: '
-            find _inspect/project -type f -iname '*.glb' | wc -l
-            echo
-            echo "=== TOP-LEVEL ARCHIVE CONTENTS ==="
-            find _inspect/project -mindepth 1 -maxdepth 2 -printf '%y %p\n' | sort | head -250
+            echo "=== COUNTS ==="
+            printf 'Files: '; find "$ROOT" -type f | wc -l
+            printf 'GDScript: '; find "$ROOT" -type f -name '*.gd' | wc -l
+            printf 'Scenes: '; find "$ROOT" -type f -name '*.tscn' | wc -l
+            printf 'GLB: '; find "$ROOT" -type f -iname '*.glb' | wc -l
           } > "$REPORT"
-
           cat "$REPORT"
-          PROJECT_FILE="$(find _inspect/project -type f -name project.godot -print -quit)"
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "::error::No project.godot found in the supplied archive."
-            exit 1
-          fi
-          PRESETS="$(find _inspect/project -type f -name export_presets.cfg -print -quit)"
-          if [ -z "$PRESETS" ]; then
-            echo "::warning::No export_presets.cfg found. Android export cannot be configured yet."
-          fi
+          grep -q '^config/name=' "$ROOT/project.godot"
+          test -f "$ROOT/export_presets.cfg"
 
       - name: Upload inspection report
         if: always()
