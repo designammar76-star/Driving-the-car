@@ -23,7 +23,7 @@ func _init() -> void:
 
 	# 2. Vehicle torque curve
 	var veh_cls := preload("res://src/physics/aether_vehicle_controller.gd")
-	var spec := JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/aether_gt_sedan.json"))
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/aether_gt_sedan.json"))
 	if absf(veh_cls.sample_torque_nm(spec, 5000.0) - 480.0) < 0.5: passed += 1
 	else: failed += 1
 
