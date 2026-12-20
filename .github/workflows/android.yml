@@ -1,4 +1,4 @@
-name: Build AETHER DRIVE Android APK
+name: Build SPEED STORM Android APK
 
 on:
   workflow_dispatch:
@@ -28,18 +28,36 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools build-tools;34.0.0 platforms;android-34'
 
       - name: Verify Android SDK
+        shell: bash
         run: |
+          set -euo pipefail
+          test -n "${ANDROID_HOME:-}"
+          test -d "$ANDROID_HOME"
           test -x "$ANDROID_HOME/platform-tools/adb"
-          test -d "$ANDROID_HOME/platforms/android-35"
-          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          test -d "$ANDROID_HOME/build-tools/34.0.0"
+          test -s "$ANDROID_HOME/platforms/android-34/android.jar"
           sdkmanager --list_installed
+
+      - name: Configure Godot Android export paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          test -s "$HOME/.config/godot/editor_settings-4.3.tres"
 
       - name: Import Assets & Validate Headless
         run: |
-          godot --headless --import --quit
+          godot --headless --editor --import --quit
           godot --headless --script res://tests/test_runner.gd
           godot --headless --script res://tests/smoke_check.gd
 
