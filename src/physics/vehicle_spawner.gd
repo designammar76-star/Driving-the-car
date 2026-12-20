@@ -25,7 +25,7 @@ func _ready() -> void:
 	if packed != null:
 		var inst := packed.instantiate() as Node3D
 		inst.name = "Model"
-		inst.transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.05, 0)
+		inst.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, -0.05, 0.0))
 		vehicle_body.add_child(inst)
 		vehicle_body.model_root = inst
 		vehicle_body.spec_path = str(entry["spec"])
