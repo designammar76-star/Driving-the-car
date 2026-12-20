@@ -28,10 +28,14 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Verify Android SDK
+        run: |
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          sdkmanager --list_installed
 
       - name: Import Assets & Validate Headless
         run: |
@@ -43,9 +47,11 @@ jobs:
         run: |
           mkdir -p build/out
           godot --headless --export-debug "Android Debug ARM64" build/out/aether-drive-debug.apk
+          test -s build/out/aether-drive-debug.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: aether-drive-debug-apk
           path: build/out/aether-drive-debug.apk
+          if-no-files-found: error
