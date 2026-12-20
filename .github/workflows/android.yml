@@ -27,10 +27,15 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Import Assets & Validate Headless
         run: |
-          godot --headless --import --quit || true
+          godot --headless --import --quit
           godot --headless --script res://tests/test_runner.gd
           godot --headless --script res://tests/smoke_check.gd
 
