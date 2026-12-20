@@ -1,0 +1,15 @@
+{
+  "format": "FBX 7.4.0 ASCII",
+  "texture_resolution": "2048x2048 (curtain walls) / 1024x1024 (titanium, granite, lawn)",
+  "models": [
+    "speed_storm_apex_tower_2k.fbx",
+    "speed_storm_helix_spire_2k.fbx",
+    "speed_storm_terrace_tower_2k.fbx"
+  ],
+  "engine_compatibility": [
+    "Unreal Engine 5",
+    "Unity",
+    "Blender 3.x/4.x",
+    "Godot 4.3+ (ufbx)"
+  ]
+}

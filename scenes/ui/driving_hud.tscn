@@ -1,0 +1,156 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/driving_hud.gd" id="1_hud"]
+
+[node name="DrivingHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_hud")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = 68.0
+theme_override_constants/separation = 12
+
+[node name="ModeBadge" type="Label" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.831, 1, 1)
+text = "SPORT  |  MEDIUM"
+
+[node name="Spacer" type="Control" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnLights" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 48)
+layout_mode = 2
+text = "LIGHTS"
+
+[node name="BtnCamera" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 48)
+layout_mode = 2
+text = "CAM"
+
+[node name="BtnPause" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 48)
+layout_mode = 2
+text = "MENU"
+
+[node name="SteerZone" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -126.0
+offset_right = 248.0
+offset_bottom = -28.0
+theme_override_constants/separation = 16
+
+[node name="BtnSteerLeft" type="Button" parent="SteerZone"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 96)
+layout_mode = 2
+text = "<"
+
+[node name="BtnSteerRight" type="Button" parent="SteerZone"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 96)
+layout_mode = 2
+text = ">"
+
+[node name="Cluster" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -118.0
+offset_right = 120.0
+offset_bottom = -22.0
+alignment = 2
+
+[node name="SpeedRow" type="HBoxContainer" parent="Cluster"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="SpeedValue" type="Label" parent="Cluster/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_size/font_size = 42
+text = "0"
+
+[node name="SpeedUnit" type="Label" parent="Cluster/SpeedRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.608, 0.655, 0.722, 1)
+text = "KM/H"
+
+[node name="GearValue" type="Label" parent="Cluster/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.831, 1, 1)
+theme_override_font_size/font_size = 28
+text = "1"
+
+[node name="RpmBar" type="ProgressBar" parent="Cluster"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 12)
+layout_mode = 2
+max_value = 7500.0
+value = 900.0
+show_percentage = false
+
+[node name="FuelBar" type="ProgressBar" parent="Cluster"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 8)
+layout_mode = 2
+value = 92.0
+show_percentage = false
+
+[node name="PedalZone" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -332.0
+offset_top = -156.0
+offset_right = -28.0
+offset_bottom = -28.0
+theme_override_constants/separation = 12
+
+[node name="BtnHandbrake" type="Button" parent="PedalZone"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 96)
+layout_mode = 2
+size_flags_vertical = 8
+text = "HB"
+
+[node name="BtnBrake" type="Button" parent="PedalZone"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 112)
+layout_mode = 2
+size_flags_vertical = 8
+text = "BRK"
+
+[node name="BtnThrottle" type="Button" parent="PedalZone"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 128)
+layout_mode = 2
+text = "GAS"

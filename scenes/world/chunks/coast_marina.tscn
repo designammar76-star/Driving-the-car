@@ -1,0 +1,45 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/world/marina_pier_dock.glb" id="1_pie"]
+[ext_resource type="PackedScene" path="res://assets/world/palm_tree_coast.glb" id="2_plm"]
+
+[sub_resource type="StandardMaterial3D" id="MatSand"]
+albedo_color = Color(0.74, 0.67, 0.50, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="MatWater"]
+albedo_color = Color(0.06, 0.36, 0.56, 0.84)
+roughness = 0.12
+metallic = 0.15
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(250, 0.4, 250)
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(250, 0.4, 250)
+
+[node name="CoastMarina" type="Node3D"]
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GroundBody"]
+mesh = SubResource("FloorMesh")
+material_override = SubResource("MatSand")
+
+[node name="OceanPlane" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0.02, 0)
+size = Vector3(150, 0.2, 250)
+material = SubResource("MatWater")
+
+[node name="Pier_0" parent="." instance=ExtResource("1_pie")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -14)
+
+[node name="Pier_1" parent="." instance=ExtResource("1_pie")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 22)
+
+[node name="Palm_0" parent="." instance=ExtResource("2_plm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -24)

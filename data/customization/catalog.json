@@ -1,0 +1,91 @@
+{
+  "vehicles": [
+    {
+      "id": "aether_starter_sedan",
+      "name": "AETHER GT",
+      "category": "sports_car",
+      "price": 15000,
+      "power_hp": 380,
+      "model": "res://assets/vehicles/aether_gt_sedan.glb"
+    },
+    {
+      "id": "apex_coupe_r",
+      "name": "Apex Coupe R",
+      "category": "supercar",
+      "price": 48000,
+      "power_hp": 540,
+      "model": "res://assets/vehicles/apex_coupe_r.glb"
+    },
+    {
+      "id": "dune_titan_4x4",
+      "name": "Dune Titan 4x4",
+      "category": "offroad",
+      "price": 36000,
+      "power_hp": 420,
+      "model": "res://assets/vehicles/dune_titan_4x4.glb"
+    },
+    {
+      "id": "solaris_hyper",
+      "name": "Solaris Hyper",
+      "category": "hypercar",
+      "price": 120000,
+      "power_hp": 860,
+      "model": "res://assets/vehicles/solaris_hyper.glb"
+    }
+  ],
+  "paints": [
+    {
+      "id": "sapphire",
+      "name": "Sapphire Metallic",
+      "hex": "#123B6E",
+      "price": 0
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian Black",
+      "hex": "#15181E",
+      "price": 1200
+    },
+    {
+      "id": "crimson",
+      "name": "Aether Crimson",
+      "hex": "#8B1622",
+      "price": 1800
+    },
+    {
+      "id": "pearl",
+      "name": "Arctic Pearl",
+      "hex": "#E6ECF2",
+      "price": 1500
+    },
+    {
+      "id": "emerald",
+      "name": "Alpine Emerald",
+      "hex": "#114D3B",
+      "price": 2200
+    }
+  ],
+  "rims": [
+    {
+      "id": "stock_17",
+      "name": "Aero 10-Spoke",
+      "price": 0
+    },
+    {
+      "id": "forged_gt",
+      "name": "Forged Track Y-Spoke",
+      "price": 3200
+    },
+    {
+      "id": "bronze_rally",
+      "name": "Bronze Rally",
+      "price": 2800
+    }
+  ],
+  "upgrade_costs": [
+    0,
+    3500,
+    7500,
+    14000
+  ]
+}

@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/world/desert_outpost.glb" id="1_out"]
+
+[sub_resource type="StandardMaterial3D" id="MatSand"]
+albedo_color = Color(0.78, 0.64, 0.42, 1)
+roughness = 0.94
+
+[sub_resource type="StandardMaterial3D" id="MatRoad"]
+albedo_color = Color(0.24, 0.22, 0.19, 1)
+roughness = 0.88
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(250, 0.4, 250)
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(250, 0.4, 250)
+
+[node name="DesertDunes" type="Node3D"]
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GroundBody"]
+mesh = SubResource("FloorMesh")
+material_override = SubResource("MatSand")
+
+[node name="MainRoad" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+size = Vector3(250, 0.08, 14)
+material = SubResource("MatRoad")
+
+[node name="Outpost" parent="." instance=ExtResource("1_out")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 26)

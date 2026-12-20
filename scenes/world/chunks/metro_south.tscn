@@ -1,0 +1,70 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="StandardMaterial3D" id="MatAsphalt"]
+albedo_color = Color(0.14, 0.15, 0.17, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="MatSidewalk"]
+albedo_color = Color(0.46, 0.48, 0.50, 1)
+roughness = 0.90
+
+[sub_resource type="StandardMaterial3D" id="MatTower"]
+albedo_color = Color(0.24, 0.30, 0.38, 1)
+metallic = 0.45
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="MatGarage"]
+albedo_color = Color(0.18, 0.44, 0.58, 1)
+roughness = 0.55
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(250, 0.4, 250)
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(250, 0.4, 250)
+
+[node name="MetroSouth" type="Node3D"]
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GroundBody"]
+mesh = SubResource("FloorMesh")
+material_override = SubResource("MatAsphalt")
+
+[node name="SidewalkNS_W" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.0, 0.08, 0)
+size = Vector3(4.0, 0.16, 250)
+material = SubResource("MatSidewalk")
+
+[node name="SidewalkNS_E" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.0, 0.08, 0)
+size = Vector3(4.0, 0.16, 250)
+material = SubResource("MatSidewalk")
+
+[node name="Building_0" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.0, 11.0, -32.0)
+use_collision = true
+size = Vector3(24.0, 22.0, 26.0)
+material = SubResource("MatTower")
+
+[node name="Building_1" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.0, 9.0, -28.0)
+use_collision = true
+size = Vector3(22.0, 18.0, 22.0)
+material = SubResource("MatTower")
+
+[node name="Building_2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.0, 7.0, 48.0)
+use_collision = true
+size = Vector3(26.0, 14.0, 22.0)
+material = SubResource("MatTower")
+
+[node name="Building_3" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.0, 8.0, 52.0)
+use_collision = true
+size = Vector3(24.0, 16.0, 20.0)
+material = SubResource("MatTower")

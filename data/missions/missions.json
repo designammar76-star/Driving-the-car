@@ -1,0 +1,98 @@
+{
+  "missions": [
+    {
+      "id": "ch1_first_ignition",
+      "chapter": 1,
+      "type": "tutorial",
+      "title_en": "First Ignition",
+      "title_ar": "التشغيل الأول",
+      "region": "metropolis_starter",
+      "difficulty": "easy",
+      "objective_en": "Visit the gas station and discover the starter garage.",
+      "objective_ar": "زُر محطة الوقود واكتشف المرآب الأول.",
+      "reward_money": 5000,
+      "reward_rep": 100,
+      "requires": []
+    },
+    {
+      "id": "ch2_open_roads",
+      "chapter": 2,
+      "type": "exploration",
+      "title_en": "Open Roads",
+      "title_ar": "الطرق المفتوحة",
+      "region": "mountain_roads",
+      "difficulty": "easy",
+      "objective_en": "Drive out of Metropolis to the Mountain Pass and Coastline.",
+      "objective_ar": "اخرج من المدينة نحو الممر الجبلي والساحل.",
+      "reward_money": 12000,
+      "reward_rep": 250,
+      "requires": [
+        "ch1_first_ignition"
+      ]
+    },
+    {
+      "id": "ch3_drift_culture",
+      "chapter": 3,
+      "type": "drift",
+      "title_en": "Automotive Culture",
+      "title_ar": "ثقافة السيارات",
+      "region": "metropolis_starter",
+      "difficulty": "medium",
+      "objective_en": "Score a clean drift run and upgrade one component in the garage.",
+      "objective_ar": "أكمل جولة انجراف وقم بترقية قطعة في المرآب.",
+      "reward_money": 20000,
+      "reward_rep": 450,
+      "requires": [
+        "ch2_open_roads"
+      ]
+    },
+    {
+      "id": "ch4_mountain_attack",
+      "chapter": 4,
+      "type": "time_trial",
+      "title_en": "Mountain Time Attack",
+      "title_ar": "سباق الزمن الجبلي",
+      "region": "mountain_roads",
+      "difficulty": "hard",
+      "objective_en": "Complete the winding Mountain Ridge run under 120 seconds.",
+      "objective_ar": "أنهِ مسار القمة الجبلية في أقل من 120 ثانية.",
+      "reward_money": 35000,
+      "reward_rep": 750,
+      "requires": [
+        "ch3_drift_culture"
+      ]
+    },
+    {
+      "id": "ch5_aether_legend",
+      "chapter": 5,
+      "type": "race",
+      "title_en": "AETHER Legend",
+      "title_ar": "أسطورة أيثر",
+      "region": "coastline",
+      "difficulty": "elite",
+      "objective_en": "Win the grand coastal circuit against elite drivers.",
+      "objective_ar": "فُز بالسباق الساحلي الكبير ضد نخبة السائقين.",
+      "reward_money": 75000,
+      "reward_rep": 1500,
+      "requires": [
+        "ch4_mountain_attack"
+      ]
+    },
+    {
+      "id": "side_desert_delivery",
+      "chapter": 2,
+      "type": "delivery",
+      "title_en": "Dune Outpost Delivery",
+      "title_ar": "توصيل الصحراء",
+      "region": "desert",
+      "difficulty": "medium",
+      "objective_en": "Deliver vehicle parts across Desert Trails without heavy damage.",
+      "objective_ar": "اوصل قطع الغيار عبر المسارات الصحراوية بأقل ضرر.",
+      "reward_money": 18000,
+      "reward_rep": 320,
+      "requires": [
+        "ch1_first_ignition"
+      ]
+    }
+  ]
+}

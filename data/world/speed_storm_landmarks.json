@@ -1,0 +1,92 @@
+{
+  "brand_title_en": "SPEED STORM",
+  "brand_title_ar": "سرعة قصوى",
+  "version": "v8",
+  "ui_assets": {
+    "app_icon": "res://assets/ui/app_icon.png",
+    "splash_banner": "res://assets/ui/splash_banner.jpg",
+    "world_map_art": "res://assets/ui/world_map_art.jpg",
+    "concept_waterfront_park": "res://assets/ui/concept_waterfront_park.jpg",
+    "concept_skyscrapers": "res://assets/ui/concept_skyscrapers.jpg"
+  },
+  "audio_source_note": "Convert res://assets/audio/speed_storm_theme_source.mp4 to OGG/WAV for Godot AudioStreamPlayer looping.",
+  "placements": [
+    {
+      "id": "central_apex_tower_north",
+      "region": "metropolis_starter",
+      "chunk": "metro_north",
+      "model": "res://assets/world/speed_storm_apex_tower.glb",
+      "position": [
+        42.0,
+        0.0,
+        -58.0
+      ],
+      "rotation_y_deg": 18.0
+    },
+    {
+      "id": "central_apex_tower_east",
+      "region": "metropolis_starter",
+      "chunk": "metro_east",
+      "model": "res://assets/world/speed_storm_apex_tower.glb",
+      "position": [
+        68.0,
+        0.0,
+        12.0
+      ],
+      "rotation_y_deg": -72.0
+    },
+    {
+      "id": "central_terrace_tower_center",
+      "region": "metropolis_starter",
+      "chunk": "metro_center",
+      "model": "res://assets/world/speed_storm_terrace_tower.glb",
+      "position": [
+        -46.0,
+        0.0,
+        -24.0
+      ],
+      "rotation_y_deg": 0.0
+    },
+    {
+      "id": "central_terrace_tower_west",
+      "region": "metropolis_starter",
+      "chunk": "metro_west",
+      "model": "res://assets/world/speed_storm_terrace_tower.glb",
+      "position": [
+        -52.0,
+        0.0,
+        34.0
+      ],
+      "rotation_y_deg": 90.0
+    },
+    {
+      "id": "marina_waterfront_park_main",
+      "region": "coastline",
+      "chunk": "coast_marina",
+      "model": "res://assets/world/speed_storm_waterfront_park.glb",
+      "position": [
+        0.0,
+        0.0,
+        28.0
+      ],
+      "rotation_y_deg": 0.0
+    },
+    {
+      "id": "central_helix_spire_south",
+      "region": "metropolis_starter",
+      "chunk": "metro_south",
+      "model": "res://assets/world/fbx_2k/speed_storm_helix_spire_2k.fbx",
+      "position": [
+        54.0,
+        0.0,
+        48.0
+      ],
+      "rotation_y_deg": 35.0
+    }
+  ],
+  "fbx_2k_assets": [
+    "res://assets/world/fbx_2k/speed_storm_apex_tower_2k.fbx",
+    "res://assets/world/fbx_2k/speed_storm_helix_spire_2k.fbx",
+    "res://assets/world/fbx_2k/speed_storm_terrace_tower_2k.fbx"
+  ]
+}
