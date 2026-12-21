@@ -88,6 +88,11 @@ func save_game(target_path: String = SAVE_PATH) -> bool:
 		ProjectSettings.globalize_path(target_path)
 	)
 	var ok := (err == OK)
+	if ok and not FileAccess.file_exists(bak_path):
+		DirAccess.copy_absolute(
+			ProjectSettings.globalize_path(target_path),
+			ProjectSettings.globalize_path(bak_path)
+		)
 	_emit_eb("save_completed", [ok, "OK" if ok else "Rename error %d" % err])
 	return ok
 
