@@ -41,10 +41,10 @@ func _ready() -> void:
 				if chunk_scene == null:
 					push_error("SMOKE FAIL: chunk scene cannot load: %s" % scene_path)
 					chunk_scenes_ok = false
-		if chunk_registry.size() == 11 and chunk_scenes_ok:
+		if chunk_registry.size() == 12 and chunk_scenes_ok:
 			passed += 1
 		else:
-			push_error("SMOKE FAIL: expected 11 valid chunk scenes, got %d" % chunk_registry.size())
+			push_error("SMOKE FAIL: expected 12 valid chunk scenes, got %d" % chunk_registry.size())
 			failed += 1
 	else:
 		push_error("SMOKE FAIL: regions.json is not a JSON object")
@@ -82,6 +82,7 @@ func _ready() -> void:
 		and region_script.get_region_id_for_cell(Vector2i(-2, 0)) == "rural_mountain"
 		and region_script.get_region_id_for_cell(Vector2i(0, 2)) == "nature"
 		and region_script.get_region_id_for_cell(Vector2i(2, 2)) == "nature"
+		and region_script.get_region_id_for_cell(Vector2i(1, 1)) == "nature"
 		and region_script.get_region_id_for_cell(Vector2i(-3, 0)).is_empty()
 	)
 	if mapping_ok:
