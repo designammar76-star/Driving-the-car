@@ -3,6 +3,8 @@ name: Build SPEED STORM Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [ main, feat/v12-world-environment ]
+  pull_request:
     branches: [ main ]
 
 permissions:
