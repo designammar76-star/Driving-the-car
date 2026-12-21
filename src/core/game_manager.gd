@@ -65,7 +65,7 @@ func travel_to_region(region_id: String) -> void:
 func start_new_game() -> void:
 	SaveManager.reset_progression_keep_settings()
 	SaveManager.save_game()
-	pending_spawn_pos = REGION_SPAWNS["metropolis_starter"]
+	pending_spawn_pos = REGION_SPAWNS["urban"]
 	load_scene(SCENE_WORLD)
 
 func continue_game() -> void:
