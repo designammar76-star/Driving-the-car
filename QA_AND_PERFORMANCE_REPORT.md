@@ -1,15 +1,41 @@
-# AETHER DRIVE — QA & Release Report (v5 Release Ready)
+# SPEED STORM V10 — QA and Verification Report
 
-## Asset Inventory (14 Validated GLB 2.0 Models)
-- **Player Vehicles (4):** `aether_gt_sedan.glb`, `dune_titan_4x4.glb`, `apex_coupe_r.glb`, `solaris_hyper.glb`
-- **AI Traffic (1):** `traffic_sedan_lowpoly.glb`
-- **World & Landmarks (9):** `city_tower_modern.glb`, `gas_station_module.glb`, `pine_tree_cluster.glb`, `streetlight_modern.glb`, `palm_tree_coast.glb`, `desert_outpost.glb`, `mountain_tunnel_arch.glb`, `marina_pier_dock.glb`, `checkpoint_gate.glb`
+## Repository inventory
 
-## CI Export Hardening (v5)
-- Switched `gradle_build/use_gradle_build=false` in `export_presets.cfg` so GitHub Actions uses Godot's prebuilt Android debug export template directly (faster and avoids Gradle/NDK drift).
-- Added `--import --quit` step prior to running `tests/test_runner.gd` and `--export-debug`.
-- Connected live `RegionTracker` border-crossing signals inside `WorldStreamer`.
+| Area | Current source inventory |
+|---|---:|
+| Selectable garage vehicles | 4 |
+| Vehicle GLB files | 6 |
+| World GLB files | 15 |
+| Regions | 5 |
+| Streamed chunks | 13 |
+| Data-driven landmark placements | 6 |
+| Localization languages | English and Arabic |
 
-## Honest Verification Status
-- **Verified in Sandbox:** All 14 GLB 2.0 models, ZIP archive integrity, `res://` reference audit, and GDScript balanced delimiters.
-- **Not Verified in Sandbox:** Godot headless test execution, compiled APK/AAB binary, and physical Android device benchmarks (require GitHub Actions or local Godot 4.3/4.4 + Android SDK).
+The inventory is based on the current repository structure. Asset presence alone does not certify visual quality, runtime stability or device performance.
+
+## Issues addressed in V10 maintenance
+
+- Reconnected the landmark manifest loader to chunk spawn/unload so landmark instances follow streamed chunk lifetime.
+- Added the missing day/night event signal and initialized headlight state on the first lighting update.
+- Connected the garage-selected vehicle spawner to the metropolis driving scene.
+- Corrected the AETHER GT and Solaris Hyper model paths to match the vehicle catalog.
+- Centralized vehicle physics configuration so mass, center of mass, fuel, RPM and wheel references are refreshed after vehicle selection.
+- Expanded smoke checks for chunk scenes, vehicle models, landmark references, scene wiring, imported translations and landmark lifecycle.
+- Made the CI import/test/export sequence explicit and verified generated English/Arabic translation resources before testing.
+
+## Verification status
+
+| Check | Status |
+|---|---|
+| ZIP archive integrity and static GLB loading | Checked during source-package inspection |
+| GitHub source edits | Awaiting verification of the new commit |
+| Godot 4.3 clean import | Must be confirmed by the new Actions run |
+| Unit tests | Must be confirmed by the new Actions run |
+| Expanded smoke tests | Must be confirmed by the new Actions run |
+| ARM64 debug APK export | Must be confirmed by a non-empty `speed-storm-debug-apk` artifact |
+| Physical Android device QA | Not yet verified |
+| Performance, thermal and memory profiling | Not yet verified |
+| Production AAB/signing and Play Store compliance | Not yet verified |
+
+**Release assessment:** this report is not a release certification. Do not label V10 release-ready until CI, artifact inspection and physical-device QA have passed.

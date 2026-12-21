@@ -36,13 +36,13 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_override_colors/font_color = Color(0.957, 0.969, 0.984, 1)
 theme_override_font_size/font_size = 44
-text = "AETHER DRIVE"
+text = "SPEED STORM"
 
 [node name="Subtitle" type="Label" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.831, 1, 1)
 theme_override_font_size/font_size = 16
-text = "ANDROID OPEN WORLD DRIVING  •  THE ROAD TO AETHER"
+text = "ANDROID OPEN-WORLD DRIVING  •  OWN THE ROAD"
 
 [node name="Spacer" type="Control" parent="Margin/VBox"]
 layout_mode = 2
@@ -103,4 +103,4 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.608, 0.655, 0.722, 1)
 theme_override_font_size/font_size = 13
-text = "v0.1.0 — M1 FOUNDATION"
+text = "v0.10.0 — V10"

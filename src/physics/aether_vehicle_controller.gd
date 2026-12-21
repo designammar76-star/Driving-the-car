@@ -20,13 +20,22 @@ var _surface_grip_mult: float = 1.0 # Updated by WeatherSystem in M6
 
 func _ready() -> void:
 	_load_spec()
+	apply_vehicle_configuration()
+	EventBus.vehicle_headlights_toggled.connect(_on_headlights_toggled)
+
+
+func apply_vehicle_configuration() -> void:
+	if spec.is_empty():
+		push_error("Vehicle configuration is empty; cannot initialize physics.")
+		return
 	mass = float(spec.get("mass_kg", 1540.0))
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, 0.35, 0.05)
 	_fuel_l = float(spec.get("fuel_capacity_l", 62.0))
 	_rpm = float(spec.get("idle_rpm", 900.0))
+	_gear = 1
+	_shift_cooldown = 0.0
 	_setup_wheel_nodes()
-	EventBus.vehicle_headlights_toggled.connect(_on_headlights_toggled)
 
 func _load_spec() -> void:
 	if not FileAccess.file_exists(spec_path):

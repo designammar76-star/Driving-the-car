@@ -1,8 +1,8 @@
 extends Node
 class_name LandmarkLoader
 
-## Loads Speed Storm (سرعة قصوى) skyscraper & park placements from JSON
-## and applies night-time emissive scaling synced with Day/Night state.
+## Spawns SPEED STORM landmark placements under their streamed chunk.
+## Emissive materials follow the day/night state through EventBus.
 
 @export var manifest_path: String = "res://data/world/speed_storm_landmarks.json"
 @export var night_emission_energy: float = 1.65
@@ -10,81 +10,118 @@ class_name LandmarkLoader
 
 var _placements_by_chunk: Dictionary = {}
 var _spawned_nodes: Dictionary = {}
+var _manifest_load_attempted: bool = false
 
 
 func _ready() -> void:
-	_load_manifest()
-	if EventBus.has_signal("time_of_day_changed"):
-		EventBus.connect("time_of_day_changed", _on_time_of_day_changed)
+	ensure_manifest_loaded()
+	var callback := Callable(self, "_on_time_of_day_changed")
+	if EventBus.has_signal("time_of_day_changed") and not EventBus.is_connected("time_of_day_changed", callback):
+		EventBus.connect("time_of_day_changed", callback)
 
 
-func _load_manifest() -> void:
+func ensure_manifest_loaded() -> void:
+	if _manifest_load_attempted:
+		return
+	_manifest_load_attempted = true
+
 	if not FileAccess.file_exists(manifest_path):
-		push_warning("LandmarkLoader: manifest missing at %s" % manifest_path)
+		push_error("LandmarkLoader: manifest missing at %s" % manifest_path)
 		return
-	var f := FileAccess.open(manifest_path, FileAccess.READ)
-	var parsed = JSON.parse_string(f.get_as_text())
+
+	var content := FileAccess.get_file_as_string(manifest_path)
+	var parsed: Variant = JSON.parse_string(content)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("LandmarkLoader: invalid JSON manifest")
+		push_error("LandmarkLoader: invalid JSON manifest at %s" % manifest_path)
 		return
+
 	_placements_by_chunk.clear()
-	for entry in parsed.get("placements", []):
-		var cid: String = str(entry.get("chunk", ""))
-		if cid.is_empty():
+	var placements: Array = parsed.get("placements", [])
+	for value in placements:
+		if typeof(value) != TYPE_DICTIONARY:
 			continue
-		if not _placements_by_chunk.has(cid):
-			_placements_by_chunk[cid] = []
-		_placements_by_chunk[cid].append(entry)
+		var entry: Dictionary = value
+		var chunk_id := str(entry.get("chunk", ""))
+		if chunk_id.is_empty():
+			continue
+		if not _placements_by_chunk.has(chunk_id):
+			_placements_by_chunk[chunk_id] = []
+		_placements_by_chunk[chunk_id].append(entry)
 
 
 func spawn_for_chunk(chunk_id: String, parent_node: Node3D) -> void:
+	ensure_manifest_loaded()
+	if parent_node == null or not is_instance_valid(parent_node):
+		push_error("LandmarkLoader: invalid parent for chunk %s" % chunk_id)
+		return
 	if _spawned_nodes.has(chunk_id) or not _placements_by_chunk.has(chunk_id):
 		return
-	var list: Array = []
-	for entry in _placements_by_chunk[chunk_id]:
-		var model_path: String = str(entry.get("model", ""))
-		if model_path.is_empty() or not ResourceLoader.exists(model_path):
+
+	var spawned: Array[Node3D] = []
+	var entries: Array = _placements_by_chunk[chunk_id]
+	for entry_value in entries:
+		if typeof(entry_value) != TYPE_DICTIONARY:
 			continue
+		var entry: Dictionary = entry_value
+		var model_path := str(entry.get("model", ""))
+		if model_path.is_empty() or not ResourceLoader.exists(model_path):
+			push_warning("LandmarkLoader: missing model '%s' for chunk '%s'" % [model_path, chunk_id])
+			continue
+
 		var packed := load(model_path) as PackedScene
 		if packed == null:
+			push_warning("LandmarkLoader: model is not a PackedScene: %s" % model_path)
 			continue
-		var inst := packed.instantiate()
-		inst.name = str(entry.get("id", "landmark"))
-		if inst is Node3D:
-			var p: Array = entry.get("position", [0.0, 0.0, 0.0])
-			if p.size() >= 3:
-				inst.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
-			inst.rotation_degrees.y = float(entry.get("rotation_y_deg", 0.0))
-		parent_node.add_child(inst)
-		list.append(inst)
-	_spawned_nodes[chunk_id] = list
+
+		var instance := packed.instantiate() as Node3D
+		if instance == null:
+			push_warning("LandmarkLoader: model root is not Node3D: %s" % model_path)
+			continue
+
+		instance.name = str(entry.get("id", "landmark"))
+		var position_values: Array = entry.get("position", [0.0, 0.0, 0.0])
+		if position_values.size() >= 3:
+			instance.position = Vector3(
+				float(position_values[0]),
+				float(position_values[1]),
+				float(position_values[2])
+			)
+		instance.rotation_degrees.y = float(entry.get("rotation_y_deg", 0.0))
+		parent_node.add_child(instance)
+		spawned.append(instance)
+
+	_spawned_nodes[chunk_id] = spawned
 
 
 func despawn_for_chunk(chunk_id: String) -> void:
 	if not _spawned_nodes.has(chunk_id):
 		return
-	for node in _spawned_nodes[chunk_id]:
+	var spawned: Array = _spawned_nodes[chunk_id]
+	for node_value in spawned:
+		var node := node_value as Node3D
 		if is_instance_valid(node):
 			node.queue_free()
 	_spawned_nodes.erase(chunk_id)
 
 
 func _on_time_of_day_changed(hour: float) -> void:
-	var is_night := (hour >= 18.5 or hour <= 6.0)
+	var is_night := (hour >= 19.0 or hour < 6.0)
 	var target_energy := night_emission_energy if is_night else day_emission_energy
-	for chunk_list in _spawned_nodes.values():
-		for root_node in chunk_list:
+	for chunk_value in _spawned_nodes.values():
+		var chunk_nodes: Array = chunk_value
+		for node_value in chunk_nodes:
+			var root_node := node_value as Node3D
 			if is_instance_valid(root_node):
 				_update_emissive_recursive(root_node, target_energy)
 
 
 func _update_emissive_recursive(node: Node, energy: float) -> void:
 	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if mi.mesh != null:
-			for s in range(mi.mesh.get_surface_count()):
-				var mat := mi.get_active_material(s)
-				if mat is StandardMaterial3D and mat.emission_enabled:
-					mat.emission_energy_multiplier = energy
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				var material := mesh_instance.get_active_material(surface_index)
+				if material is StandardMaterial3D and material.emission_enabled:
+					material.emission_energy_multiplier = energy
 	for child in node.get_children():
 		_update_emissive_recursive(child, energy)

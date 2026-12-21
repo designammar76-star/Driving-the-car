@@ -1,48 +1,42 @@
-# AETHER DRIVE — Android Open World Driving Game (Godot 4.3+)
+# SPEED STORM — Android Open-World Driving Game
 
-Realistic mobile 3D open-world driving game built on **Godot 4.3+ (Mobile Vulkan + GLES3 fallback)** for **Android ARM64**, featuring full **Arabic (RTL) & English (LTR)** localization.
+SPEED STORM is a Godot 4.3 Android driving project targeting ARM64 devices. The current repository baseline is **V10 / 0.10.0**.
 
-## Highlights
-- **4 Unique Validated `.glb` Player Vehicles** with independent steering/spinning wheels, PBR textures, and dedicated `.json` physics curves:
-  - `AETHER GT` (Sports Sedan — RWD, 6-speed, 480 Nm)
-  - `Dune Titan 4x4` (Off-Road SUV — AWD, 6-speed, 610 Nm)
-  - `Apex Coupe R` (Supercar — RWD, 7-speed, 650 Nm)
-  - `Solaris Hyper` (Hypercar — AWD, 7-speed, 860 Nm)
-- **5 Connected Open-World Regions (`13` streamed `250m × 250m` chunks):** Metropolis, Mountain Roads, Coastline, Desert, Countryside.
-- **14 Validated `GLB 2.0` Assets:** 4 player cars + low-poly AI traffic sedan + 9 modular environment/landmark models.
-- **Complete Gameplay Systems:** Custom 4-wheel `Raycast` suspension & tire slip physics (`SIMULATION` / `SPORT` / `ARCADE`), dynamic weather & 24h day/night cycle, wet asphalt shader, rain/drift VFX, procedural engine & wind audio, AI traffic + signals + pedestrians, Chapters 1–5 missions, persistent garage & economy, atomic SHA-256 save recovery.
+## Project inventory
 
-## Cloud Build (GitHub Actions)
-Push this repository root to `main`. `.github/workflows/android.yml` automatically imports assets, runs headless tests, exports an ARM64 debug APK using Godot's prebuilt Android template, and uploads **`aether-drive-debug-apk`** under **Actions → Artifacts**.
+- **Four garage-selectable vehicles:** AETHER GT Sedan, Dune Titan 4x4, Apex Coupe R and Solaris Hyper.
+- **Vehicle assets:** 6 GLB files (the four selectable cars, one additional hypercar prototype and one traffic sedan).
+- **World assets:** 15 GLB models, plus the FBX 2K architecture set and its PBR textures.
+- **World layout:** 5 regions and 13 streamed chunks, each defined by `data/world/regions.json`.
+- **Landmarks:** 6 data-driven placements in `data/world/speed_storm_landmarks.json`, spawned with their owning chunk and removed when that chunk unloads.
+- **Driving/gameplay source:** custom four-wheel raycast suspension and drivetrain, vehicle camera, weather, day/night cycle, traffic, missions, garage/economy, impact damage and supporting audio/VFX systems.
+- **Localization source:** `data/localization/translations.csv` for English and Arabic.
 
-## Local Build & Tests
+The inventory describes repository content and authored systems. It does not certify runtime performance or completion of on-device QA.
+
+## Build and CI
+
+GitHub Actions uses Godot 4.3, Java 17 and Android SDK Platform 34 / Build Tools 34.0.0. The workflow imports project assets and translations, runs the headless unit and smoke checks, exports an ARM64 debug APK, and uploads the **`speed-storm-debug-apk`** artifact.
+
+To run the same checks locally from the project root:
+
 ```bash
-godot4 --headless --import --quit
-godot4 --headless --script res://tests/test_runner.gd
-godot4 --headless --script res://tests/smoke_check.gd
-godot4 --headless --export-debug "Android Debug ARM64" build/out/aether-drive-debug.apk
+godot --headless --editor --path . --import --quit
+test -s data/localization/translations.en.translation
+test -s data/localization/translations.ar.translation
+godot --headless --editor --path . --quit
+godot --headless --path . --script res://tests/test_runner.gd
+godot --headless --path . --script res://tests/smoke_check.gd
+mkdir -p build/out
+godot --headless --path . --export-debug "Android Debug ARM64" build/out/speed-storm-debug.apk
 ```
 
+See [BUILD_AND_TEST.md](BUILD_AND_TEST.md) for the exact verification sequence and [QA_AND_PERFORMANCE_REPORT.md](QA_AND_PERFORMANCE_REPORT.md) for the current verification status.
 
-## v7 — SPEED STORM (سرعة قصوى) Brand & 3D Environment Update
-- Added approved app icon (`res://assets/ui/app_icon.png`), updated tactical world map (`res://assets/ui/world_map_art.jpg`), splash banner (`res://assets/ui/splash_banner.jpg`), and architectural concepts.
-- Added 3 validated high-HD GLB 2.0 PBR models with emissive night lights:
-  - `res://assets/world/speed_storm_apex_tower.glb`
-  - `res://assets/world/speed_storm_terrace_tower.glb`
-  - `res://assets/world/speed_storm_waterfront_park.glb`
-- Added placement manifest `res://data/world/speed_storm_landmarks.json` targeting `metropolis_starter` (CENTRAL CITY) and `coastline` (MARINA BAY).
-- Added soundtrack source `res://assets/audio/speed_storm_theme_source.mp4` (convert to `.ogg`/`.wav` before wiring into `AudioManager` for mobile looping).
+## Important release notes
 
-
-## v8 — FBX 2K Architecture & Runtime Landmark Loader
-- Integrated 3 ASCII FBX 7.4 skyscrapers (`res://assets/world/fbx_2k/`) with 21 PBR textures (`2048x2048` curtain walls, `1024x1024` titanium/granite/lawn).
-- Added `res://assets/world/fbx_2k/speed_storm_helix_spire_2k.fbx` placement to `metro_south` in `res://data/world/speed_storm_landmarks.json`.
-- Added `res://src/world/landmark_loader.gd` to dynamically spawn/despawn landmark placements per chunk and boost emissive night lights synced with time-of-day.
-
-
-## v9 — Impact Physics, Collision Audio & Wind-Reactive Trees
-- Added `res://src/physics/impact_damage_system.gd` (zone-based damage, visual tilt/deformation, power drop, steering pull, haptic hook).
-- Added `res://src/audio/impact_audio_synth.gd` (procedural multi-layer collision audio scaled by severity via `AudioStreamGenerator`).
-- Added `res://src/world/tree_physics_controller.gd` (continuous wind sway, spring-damper bending on hit, snap/fall above threshold).
-- Added `res://assets/shaders/tree_wind_sway.gdshader` (lightweight GPU vertex wind sway for mobile performance).
-- Added decoupled signals in `EventBus`: `vehicle_impact`, `vehicle_damage_updated`, `tree_impacted`, `wind_updated`.
+- The Android application ID remains `com.aetherdrive.game` to preserve update compatibility with previously installed builds.
+- The CI output is a **debug APK**, not a Play Store release AAB.
+- Physical-device testing, performance/thermal profiling, production signing and Play Store compliance remain separate release gates.
+- `assets/audio/speed_storm_theme_source.mp4` is a source asset. It has not yet been converted and wired as a looping in-game audio stream.
+- The original project name may still appear in legacy asset/spec identifiers; the displayed product name is SPEED STORM.

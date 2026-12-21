@@ -1,5 +1,5 @@
 extends Control
-## AETHER DRIVE Main Menu — every navigation button opens a real working screen.
+## SPEED STORM main menu — every navigation button opens its corresponding screen.
 
 @onready var btn_continue: Button = %BtnContinue
 @onready var btn_new_game: Button = %BtnNewGame
@@ -31,4 +31,4 @@ func _refresh_text() -> void:
 	btn_settings.text = tr("MENU_SETTINGS")
 	var money := int(SaveManager.data.get("player", {}).get("money", 0))
 	var rep := int(SaveManager.data.get("player", {}).get("reputation", 0))
-	status_label.text = "$%d  |  REP %d  |  %s  |  v1.0-RC" % [money, rep, GraphicsManager.current_preset]
+	status_label.text = "$%d  |  REP %d  |  %s  |  V10" % [money, rep, GraphicsManager.current_preset]

@@ -12,6 +12,7 @@ signal vehicle_headlights_toggled(enabled: bool)
 signal driving_mode_changed(mode: String)
 signal active_vehicle_changed(vehicle_id: String)
 signal player_region_changed(region_id: String)
+signal time_of_day_changed(hour_of_day: float)
 
 signal touch_control_changed(control_name: String, value: float)
 

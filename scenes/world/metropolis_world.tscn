@@ -1,6 +1,6 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/vehicles/futuristic_hypercar_v2.glb" id="1_car"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/aether_gt_sedan.glb" id="1_car"]
 [ext_resource type="Script" path="res://src/physics/aether_vehicle_controller.gd" id="2_phys"]
 [ext_resource type="Script" path="res://src/physics/vehicle_camera_rig.gd" id="3_cam"]
 [ext_resource type="Script" path="res://src/audio/vehicle_audio_synth.gd" id="4_aud"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://src/physics/impact_damage_system.gd" id="10_dmg"]
 [ext_resource type="Script" path="res://src/audio/impact_audio_synth.gd" id="11_iaud"]
 [ext_resource type="Script" path="res://src/world/landmark_loader.gd" id="12_lm"]
+[ext_resource type="Script" path="res://src/physics/vehicle_spawner.gd" id="13_vsp"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 sky_top_color = Color(0.05, 0.09, 0.18, 1)
@@ -51,9 +52,10 @@ light_color = Color(1.0, 0.78, 0.58, 1)
 light_energy = 1.15
 shadow_enabled = true
 
-[node name="WorldStreamer" type="Node3D" parent="." node_paths=PackedStringArray("target_node")]
+[node name="WorldStreamer" type="Node3D" parent="." node_paths=PackedStringArray("target_node", "landmark_loader_path")]
 script = ExtResource("6_str")
 target_node = NodePath("../PlayerVehicle")
+landmark_loader_path = NodePath("../LandmarkLoader")
 
 [node name="LandmarkLoader" type="Node" parent="."]
 script = ExtResource("12_lm")
@@ -100,6 +102,10 @@ body_mesh_root = NodePath("../Model")
 
 [node name="ImpactAudioSynth" type="Node" parent="PlayerVehicle"]
 script = ExtResource("11_iaud")
+
+[node name="VehicleSpawner" type="Node" parent="." node_paths=PackedStringArray("vehicle_body")]
+script = ExtResource("13_vsp")
+vehicle_body = NodePath("../PlayerVehicle")
 
 [node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target_vehicle", "camera")]
 script = ExtResource("3_cam")

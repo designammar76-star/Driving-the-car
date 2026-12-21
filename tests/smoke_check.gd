@@ -1,46 +1,184 @@
 extends SceneTree
-## Cross-system smoke check verifying all data files, regions, catalog GLBs, and state machines.
+## V10 smoke checks for streamed content, selectable vehicles, translations and runtime wiring.
 
 func _init() -> void:
-	var ok := 0
-	var fail := 0
+	var passed := 0
+	var failed := 0
 
-	# 1. Verify regions.json has 5 regions and 13 valid chunk paths
-	var reg = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/regions.json"))
-	if typeof(reg) == TYPE_DICTIONARY and (reg.get("regions", []) as Array).size() == 5:
-		ok += 1
+	# 1. Region/chunk manifest and every chunk scene.
+	var regions_value: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/regions.json"))
+	var chunk_registry: Dictionary = {}
+	if typeof(regions_value) == TYPE_DICTIONARY:
+		var regions_data: Dictionary = regions_value
+		var regions: Array = regions_data.get("regions", [])
+		if regions.size() == 5:
+			passed += 1
+		else:
+			push_error("SMOKE FAIL: expected exactly 5 regions, got %d" % regions.size())
+			failed += 1
+
+		var chunk_scenes_ok := true
+		for region_value in regions:
+			if typeof(region_value) != TYPE_DICTIONARY:
+				chunk_scenes_ok = false
+				continue
+			var region: Dictionary = region_value
+			var chunks: Array = region.get("chunks", [])
+			for chunk_value in chunks:
+				if typeof(chunk_value) != TYPE_DICTIONARY:
+					chunk_scenes_ok = false
+					continue
+				var chunk: Dictionary = chunk_value
+				var chunk_id := str(chunk.get("id", ""))
+				var scene_path := str(chunk.get("scene", ""))
+				if chunk_id.is_empty() or scene_path.is_empty():
+					chunk_scenes_ok = false
+					continue
+				chunk_registry[chunk_id] = true
+				var chunk_scene := load(scene_path) as PackedScene
+				if chunk_scene == null:
+					push_error("SMOKE FAIL: chunk scene cannot load: %s" % scene_path)
+					chunk_scenes_ok = false
+		if chunk_registry.size() == 13 and chunk_scenes_ok:
+			passed += 1
+		else:
+			push_error("SMOKE FAIL: expected 13 valid chunk scenes, got %d" % chunk_registry.size())
+			failed += 1
 	else:
-		push_error("SMOKE FAIL: expected 5 regions")
-		fail += 1
+		push_error("SMOKE FAIL: regions.json is not a JSON object")
+		failed += 2
 
-	# 2. Verify catalog.json vehicles resolve to existing GLBs
-	var cat = JSON.parse_string(FileAccess.get_file_as_string("res://data/customization/catalog.json"))
-	var all_glbs := true
-	for v in cat.get("vehicles", []):
-		if not FileAccess.file_exists(str(v.get("model", ""))):
-			push_error("SMOKE FAIL: missing model %s" % str(v.get("model", "")))
-			all_glbs = false
-	if all_glbs: ok += 1
-	else: fail += 1
+	# 2. All four selectable catalog vehicles must map to loadable GLB scenes.
+	var catalog_value: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/customization/catalog.json"))
+	var catalog_ok := true
+	if typeof(catalog_value) == TYPE_DICTIONARY:
+		var catalog: Dictionary = catalog_value
+		var vehicles: Array = catalog.get("vehicles", [])
+		if vehicles.size() != 4:
+			catalog_ok = false
+		for vehicle_value in vehicles:
+			if typeof(vehicle_value) != TYPE_DICTIONARY:
+				catalog_ok = false
+				continue
+			var vehicle: Dictionary = vehicle_value
+			var model_path := str(vehicle.get("model", ""))
+			if model_path.is_empty() or (load(model_path) as PackedScene) == null:
+				push_error("SMOKE FAIL: catalog vehicle model cannot load: %s" % model_path)
+				catalog_ok = false
+	else:
+		catalog_ok = false
+	if catalog_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: vehicle catalog must contain four loadable vehicles")
+		failed += 1
 
-	# 3. Verify RegionTracker mapping across all 5 biomes
-	var rt := preload("res://src/world/region_tracker.gd")
+	# 3. Region tracker maps the five world biomes as designed.
+	var region_script: Script = load("res://src/world/region_tracker.gd")
 	var mapping_ok := (
-		rt.get_region_id_for_cell(Vector2i(0, 0)) == "metropolis_starter" and
-		rt.get_region_id_for_cell(Vector2i(-2, 0)) == "mountain_roads" and
-		rt.get_region_id_for_cell(Vector2i(0, 2)) == "coastline" and
-		rt.get_region_id_for_cell(Vector2i(-3, 0)) == "desert" and
-		rt.get_region_id_for_cell(Vector2i(2, 0)) == "countryside"
+		region_script.get_region_id_for_cell(Vector2i(0, 0)) == "metropolis_starter"
+		and region_script.get_region_id_for_cell(Vector2i(-2, 0)) == "mountain_roads"
+		and region_script.get_region_id_for_cell(Vector2i(0, 2)) == "coastline"
+		and region_script.get_region_id_for_cell(Vector2i(-3, 0)) == "desert"
+		and region_script.get_region_id_for_cell(Vector2i(2, 0)) == "countryside"
 	)
-	if mapping_ok: ok += 1
-	else: fail += 1
-
-	# 4. Verify WeatherSystem grip reduction on rain
-	var ws := preload("res://src/world/weather_system.gd")
-	if ws.get_grip_for_weather(ws.Weather.THUNDERSTORM) < ws.get_grip_for_weather(ws.Weather.CLEAR):
-		ok += 1
+	if mapping_ok:
+		passed += 1
 	else:
-		fail += 1
+		push_error("SMOKE FAIL: RegionTracker coordinate mapping")
+		failed += 1
 
-	print("AETHER DRIVE SMOKE CHECK — PASSED: %d | FAILED: %d" % [ok, fail])
-	quit(0 if fail == 0 else 1)
+	# 4. Weather grip must decrease in severe rain.
+	var weather_script: Script = load("res://src/world/weather_system.gd")
+	if weather_script.get_grip_for_weather(weather_script.Weather.THUNDERSTORM) < weather_script.get_grip_for_weather(weather_script.Weather.CLEAR):
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: thunderstorm grip should be below clear-weather grip")
+		failed += 1
+
+	# 5. Every landmark must target a registered chunk and a loadable model.
+	var landmarks_value: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/speed_storm_landmarks.json"))
+	var landmarks_ok := true
+	if typeof(landmarks_value) == TYPE_DICTIONARY:
+		var landmarks_data: Dictionary = landmarks_value
+		var placements: Array = landmarks_data.get("placements", [])
+		if placements.size() != 6:
+			landmarks_ok = false
+		for placement_value in placements:
+			if typeof(placement_value) != TYPE_DICTIONARY:
+				landmarks_ok = false
+				continue
+			var placement: Dictionary = placement_value
+			var chunk_id := str(placement.get("chunk", ""))
+			var model_path := str(placement.get("model", ""))
+			if not chunk_registry.has(chunk_id):
+				push_error("SMOKE FAIL: landmark references unknown chunk %s" % chunk_id)
+				landmarks_ok = false
+			if model_path.is_empty() or (load(model_path) as PackedScene) == null:
+				push_error("SMOKE FAIL: landmark model cannot load: %s" % model_path)
+				landmarks_ok = false
+	else:
+		landmarks_ok = false
+	if landmarks_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: landmark manifest/model validation")
+		failed += 1
+
+	# 6. LandmarkLoader must parse its manifest and spawn/despawn against a chunk parent.
+	var loader_script: Script = load("res://src/world/landmark_loader.gd")
+	var loader_probe := loader_script.new() as Node
+	var test_parent := Node3D.new()
+	loader_probe.call("ensure_manifest_loaded")
+	loader_probe.call("spawn_for_chunk", "metro_north", test_parent)
+	var spawned_state: Dictionary = loader_probe.get("_spawned_nodes")
+	var spawn_ok := test_parent.get_child_count() == 1 and spawned_state.has("metro_north")
+	loader_probe.call("despawn_for_chunk", "metro_north")
+	spawned_state = loader_probe.get("_spawned_nodes")
+	var despawn_ok := not spawned_state.has("metro_north")
+	if spawn_ok and despawn_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: LandmarkLoader spawn/despawn lifecycle")
+		failed += 1
+	test_parent.free()
+	loader_probe.free()
+
+	# 7. World scene must connect the streamer, landmark loader and live vehicle spawner.
+	var world_scene := load("res://scenes/world/metropolis_world.tscn") as PackedScene
+	var scene_wiring_ok := false
+	if world_scene != null:
+		var world_root := world_scene.instantiate()
+		var streamer := world_root.get_node_or_null("WorldStreamer")
+		var landmark_loader := world_root.get_node_or_null("LandmarkLoader")
+		var vehicle_spawner := world_root.get_node_or_null("VehicleSpawner")
+		var player_vehicle := world_root.get_node_or_null("PlayerVehicle")
+		if streamer != null and landmark_loader != null and vehicle_spawner != null and player_vehicle != null:
+			var loader_path: NodePath = streamer.get("landmark_loader_path")
+			var spawner_vehicle: Object = vehicle_spawner.get("vehicle_body")
+			scene_wiring_ok = (
+				streamer.get_node_or_null(loader_path) == landmark_loader
+				and spawner_vehicle == player_vehicle
+			)
+		world_root.free()
+	if scene_wiring_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: metropolis scene wiring for streaming/landmarks/vehicle spawner")
+		failed += 1
+
+	# 8. Day/night signal must exist and both imported translations must be loadable.
+	var event_bus_script: Script = load("res://src/core/event_bus.gd")
+	var event_bus_probe := event_bus_script.new() as Node
+	var has_time_signal := event_bus_probe.has_signal("time_of_day_changed")
+	event_bus_probe.free()
+	var english_translation: Resource = load("res://data/localization/translations.en.translation")
+	var arabic_translation: Resource = load("res://data/localization/translations.ar.translation")
+	if has_time_signal and english_translation is Translation and arabic_translation is Translation:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: time-of-day signal or imported EN/AR translations unavailable")
+		failed += 1
+
+	print("SPEED STORM V10 SMOKE CHECK — PASSED: %d | FAILED: %d" % [passed, failed])
+	quit(0 if failed == 0 else 1)

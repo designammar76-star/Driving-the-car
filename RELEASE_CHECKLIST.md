@@ -1,21 +1,42 @@
-# AETHER DRIVE — Google Play Release Checklist
+# SPEED STORM — Android Release Checklist
 
-## 1. Keystore Creation (Run Once on Local Machine — Never Commit!)
+This checklist is for a future production release. The GitHub Actions workflow currently produces a debug APK only.
+
+## 1. Production signing
+
+- [ ] Generate a release keystore outside the repository.
+- [ ] Store the keystore and passwords in protected GitHub Actions secrets or a secure local secret store.
+- [ ] Configure Godot's release signing settings without committing private credentials.
+- [ ] Export and inspect a signed Android App Bundle (AAB).
+- [ ] Verify the package ID remains `com.aetherdrive.game` when upgrading an existing installation.
+
+Example one-time keystore command (run securely and back up the keystore):
+
 ```bash
-keytool -genkeypair -v -keystore aether-release.jks -alias aether_key \
+keytool -genkeypair -v -keystore speed-storm-release.jks -alias speed_storm \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-## 2. Export Signed AAB
-- Set `gradle_build/export_format=1` (AAB) and `gradle_build/use_gradle_build=true` only when building a signed Play Store bundle with Android Studio / SDK installed.
-- Sign using `aether-release.jks` via Godot Export UI or environment variables (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER`, `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`).
+## 2. Device QA
 
-## 3. Data Safety & Permissions Audit
-- Permissions requested: `VIBRATE` only.
-- Network / trackers / ads: None (`internet=false`).
-- Saves: App-scoped local `user://` storage with SHA-256 integrity validation.
+- [ ] Install the exported APK/AAB on the minimum supported Android version and a representative mid-range device.
+- [ ] Verify touch steering, throttle, brake, handbrake, camera and headlights.
+- [ ] Verify switching all four garage vehicles updates the model and vehicle-specific physics.
+- [ ] Verify chunk streaming and landmark spawn/despawn while driving between regions.
+- [ ] Verify English and Arabic translations, RTL layout, safe-area insets and screen orientation.
+- [ ] Verify pause/resume, save persistence and recovery.
+- [ ] Run a 30-minute thermal and memory soak test across all five regions.
 
-## 4. On-Device QA Gate
-- Install debug APK on target mid-range Android (e.g., 6–8 GB RAM, Vulkan 1.1+).
-- Run 30-minute thermal soak test across Metropolis → Mountain → Coastline → Desert → Countryside.
-- Verify safe-area notch insets, Arabic RTL text alignment, pause/resume save persistence, and fuel/garage zones.
+## 3. Permissions and data safety
+
+- [ ] Inspect the final APK/AAB manifest rather than relying only on export-preset settings.
+- [ ] Confirm that requested permissions match shipped features.
+- [ ] Review save-data storage, crash reporting and any future network services.
+- [ ] Update store privacy disclosures if data collection or network features are introduced.
+
+## 4. Store readiness
+
+- [ ] Produce final icon, screenshots, feature graphic and localized store descriptions.
+- [ ] Verify target SDK and Google Play policy requirements at release time.
+- [ ] Complete crash-free startup and gameplay verification.
+- [ ] Keep debug APKs and release AABs clearly separated.

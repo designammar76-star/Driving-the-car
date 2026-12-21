@@ -54,5 +54,5 @@ func _init() -> void:
 	fsm.free()
 	save_mgr.free()
 
-	print("AETHER DRIVE M5 TESTS — PASSED: %d | FAILED: %d" % [passed, failed])
+	print("SPEED STORM V10 TESTS — PASSED: %d | FAILED: %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)

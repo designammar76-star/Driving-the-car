@@ -5,9 +5,13 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   android-debug:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -15,7 +19,7 @@ jobs:
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Setup Godot 4.3 & Android Export Templates
@@ -34,11 +38,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${ANDROID_HOME:-}"
-          test -d "$ANDROID_HOME"
+          : "${ANDROID_HOME:?ANDROID_HOME is not set}"
           test -x "$ANDROID_HOME/platform-tools/adb"
-          test -d "$ANDROID_HOME/build-tools/34.0.0"
           test -s "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt"
           sdkmanager --list_installed
 
       - name: Configure Godot Android export paths
@@ -55,21 +58,36 @@ jobs:
           EOF
           test -s "$HOME/.config/godot/editor_settings-4.3.tres"
 
-      - name: Import Assets & Validate Headless
+      - name: Import project resources
+        shell: bash
         run: |
-          godot --headless --editor --import --quit
-          godot --headless --script res://tests/test_runner.gd
-          godot --headless --script res://tests/smoke_check.gd
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit
+
+          # Godot 4.3 creates CSV translation files during the import pass.
+          # A second editor pass validates the generated resources on a clean checkout.
+          test -s data/localization/translations.en.translation
+          test -s data/localization/translations.ar.translation
+          godot --headless --editor --path . --quit
+
+      - name: Run headless verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/test_runner.gd
+          godot --headless --path . --script res://tests/smoke_check.gd
 
       - name: Export ARM64 Debug APK
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p build/out
-          godot --headless --export-debug "Android Debug ARM64" build/out/aether-drive-debug.apk
-          test -s build/out/aether-drive-debug.apk
+          godot --headless --path . --export-debug "Android Debug ARM64" build/out/speed-storm-debug.apk
+          test -s build/out/speed-storm-debug.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: aether-drive-debug-apk
-          path: build/out/aether-drive-debug.apk
+          name: speed-storm-debug-apk
+          path: build/out/speed-storm-debug.apk
           if-no-files-found: error

@@ -1,27 +1,57 @@
-# AETHER DRIVE — Milestone 1 Build & Test Guide
+# SPEED STORM V10 — Build and Test Guide
 
-## Project Status (Honest Verification Matrix)
-- **Implemented (Source Authored):** Godot 4.3+ Android project scaffold, core singletons (`EventBus`, `GameManager`, `GraphicsManager`, `AudioManager`), atomic checksum `SaveManager`, `AndroidBridge`, EN/AR localization CSV, automotive HUD & menu scenes, test ground scene, headless unit tests, and CI APK workflow.
-- **Not Yet Implemented:** Production hero vehicle `.glb` + custom raycast suspension physics (Milestone 2), Metropolis streaming region (Milestone 3), World expansion (Milestone 4), Missions/Garage/Economy (Milestone 5), Dynamic Weather/Day-Night (Milestone 6).
-- **Not Executed in Sandbox:** APK compilation, Godot headless test run, and physical Android device testing (sandbox lacks Godot binary, Android SDK/NDK, and GPU).
+## Toolchain
 
-## Option A — Build on Your Local Machine
-1. Install **Godot 4.3 or 4.4 (Standard Edition)** and its **Android Export Templates**.
-2. Install **OpenJDK 17** and **Android SDK (API 35)** via Android Studio or `sdkmanager`.
-3. Open `project.godot` in Godot and verify zero parser errors.
-4. Run headless unit tests:
-   ```bash
-   godot4 --headless --script res://tests/test_runner.gd
-   ```
-5. Export ARM64 Debug APK:
-   ```bash
-   mkdir -p build/out
-   godot4 --headless --export-debug "Android Debug ARM64" build/out/aether-drive-m1-debug.apk
-   ```
-6. Install on a connected Android phone:
-   ```bash
-   adb install -r build/out/aether-drive-m1-debug.apk
-   ```
+| Component | CI configuration |
+|---|---|
+| Engine | Godot 4.3.0 Standard |
+| Android export templates | Godot 4.3 stable templates |
+| Java | Temurin 17 |
+| Android platform | API 34 |
+| Android Build Tools | 34.0.0 |
+| Target ABI | ARM64 (`arm64-v8a`) |
+| Minimum Android SDK | 24 |
 
-## Option B — Zero-Setup Cloud Build (GitHub Actions)
-Push this repository to GitHub. `.github/workflows/android.yml` automatically runs the headless tests and produces a downloadable `aether-drive-m1-debug.apk` artifact.
+The package ID is intentionally retained as `com.aetherdrive.game` for compatibility with earlier installations.
+
+## CI verification sequence
+
+The workflow at `.github/workflows/android.yml` performs these steps in order:
+
+1. Install the pinned Godot, Java and Android toolchain.
+2. Import project resources from a clean checkout.
+3. Verify the CSV importer generated both `translations.en.translation` and `translations.ar.translation`.
+4. Reopen the project once so Godot resolves imported translations and resources.
+5. Run `tests/test_runner.gd` and `tests/smoke_check.gd`.
+6. Export a non-release ARM64 debug APK and verify that the file is non-empty.
+7. Upload the `speed-storm-debug-apk` artifact.
+
+A failed verification step must stop the workflow before export. A completed workflow without the named artifact is not considered a successful APK delivery.
+
+## Local commands
+
+Run these commands from the folder containing `project.godot`:
+
+```bash
+godot --version
+
+godot --headless --editor --path . --import --quit
+test -s data/localization/translations.en.translation
+test -s data/localization/translations.ar.translation
+
+godot --headless --editor --path . --quit
+godot --headless --path . --script res://tests/test_runner.gd
+godot --headless --path . --script res://tests/smoke_check.gd
+
+mkdir -p build/out
+godot --headless --path . --export-debug "Android Debug ARM64" build/out/speed-storm-debug.apk
+test -s build/out/speed-storm-debug.apk
+```
+
+The first import may print missing-translation messages because Godot 4.3 creates CSV translation resources during that import pass. The workflow checks that both generated files exist and starts a second editor pass before running tests.
+
+## Remaining release validation
+
+The CI build is not a substitute for installing the APK on a physical Android device. Before calling the game release-ready, test touch controls, Arabic/English text, pause/resume, save persistence, vehicle switching, streamed region transitions, loading hitches, memory use and thermal behavior on the target device.
+
+A Play Store AAB and production keystore are not produced by this debug workflow. Never commit a keystore or signing password.

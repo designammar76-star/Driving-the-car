@@ -1,7 +1,7 @@
 {
   "brand_title_en": "SPEED STORM",
   "brand_title_ar": "سرعة قصوى",
-  "version": "v8",
+  "version": "v10",
   "ui_assets": {
     "app_icon": "res://assets/ui/app_icon.png",
     "splash_banner": "res://assets/ui/splash_banner.jpg",
