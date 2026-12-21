@@ -76,7 +76,7 @@ func _ready() -> void:
 
 	# 3. Region tracker maps the five world biomes as designed.
 	var region_script: Script = load("res://src/world/region_tracker.gd")
-	var mapping_ok := (
+	var mapping_ok: bool = (
 		region_script.get_region_id_for_cell(Vector2i(0, 0)) == "metropolis_starter"
 		and region_script.get_region_id_for_cell(Vector2i(-2, 0)) == "mountain_roads"
 		and region_script.get_region_id_for_cell(Vector2i(0, 2)) == "coastline"
