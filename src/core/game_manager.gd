@@ -11,11 +11,9 @@ const SCENE_WORLD_MAP := "res://scenes/ui/world_map_menu.tscn"
 const SCENE_MISSIONS := "res://scenes/ui/missions_menu.tscn"
 
 const REGION_SPAWNS := {
-	"metropolis_starter": Vector3(4.0, 0.85, 18.0),
-	"mountain_roads": Vector3(-500.0, 0.85, 0.0),
-	"coastline": Vector3(0.0, 0.85, 500.0),
-	"desert": Vector3(-750.0, 0.85, 0.0),
-	"countryside": Vector3(500.0, 0.85, 0.0)
+	"urban": Vector3(4.0, 0.85, 18.0),
+	"nature": Vector3(250.0, 0.85, 500.0),
+	"rural_mountain": Vector3(-500.0, 0.85, 0.0)
 }
 
 var current_state: GameState = GameState.BOOT
@@ -61,7 +59,7 @@ func load_scene(scene_path: String) -> void:
 		set_state(GameState.PLAYING)
 
 func travel_to_region(region_id: String) -> void:
-	pending_spawn_pos = REGION_SPAWNS.get(region_id, REGION_SPAWNS["metropolis_starter"])
+	pending_spawn_pos = REGION_SPAWNS.get(region_id, REGION_SPAWNS["urban"])
 	load_scene(SCENE_WORLD)
 
 func start_new_game() -> void:
