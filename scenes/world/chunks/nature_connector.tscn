@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/world/pine_tree_cluster.glb" id="1_pine"]
+[ext_resource type="PackedScene" path="res://assets/world/date_palm_tree_v2.glb" id="2_palm"]
+
+[sub_resource type="StandardMaterial3D" id="NatureGround"]
+albedo_color = Color(0.23, 0.38, 0.22, 1)
+roughness = 0.94
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(250, 0.4, 250)
+
+[sub_resource type="BoxMesh" id="GroundMesh"]
+size = Vector3(250, 0.4, 250)
+
+[node name="NatureConnector" type="Node3D"]
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody"]
+shape = SubResource("GroundShape")
+
+[node name="GroundVisual" type="MeshInstance3D" parent="GroundBody"]
+mesh = SubResource("GroundMesh")
+material_override = SubResource("NatureGround")
+
+[node name="PineWest" parent="." instance=ExtResource("1_pine")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -78, 0, 70)
+
+[node name="PalmEast" parent="." instance=ExtResource("2_palm")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 78, 0, -72)

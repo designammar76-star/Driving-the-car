@@ -1,5 +1,5 @@
 extends Node
-## V10 smoke checks for streamed content, selectable vehicles, translations and runtime wiring.
+## V12 smoke checks for streamed content, selectable vehicles, translations and runtime wiring.
 ## Runs as a project scene so configured autoload singletons are initialized first.
 
 func _ready() -> void:
@@ -12,10 +12,11 @@ func _ready() -> void:
 	if typeof(regions_value) == TYPE_DICTIONARY:
 		var regions_data: Dictionary = regions_value
 		var regions: Array = regions_data.get("regions", [])
-		if regions.size() == 5:
+		var zones: Array = regions_data.get("zones", [])
+		if zones.size() == 3 and regions.size() == 4:
 			passed += 1
 		else:
-			push_error("SMOKE FAIL: expected exactly 5 regions, got %d" % regions.size())
+			push_error("SMOKE FAIL: expected 3 zones and 4 subregions, got %d / %d" % [zones.size(), regions.size()])
 			failed += 1
 
 		var chunk_scenes_ok := true
@@ -40,10 +41,10 @@ func _ready() -> void:
 				if chunk_scene == null:
 					push_error("SMOKE FAIL: chunk scene cannot load: %s" % scene_path)
 					chunk_scenes_ok = false
-		if chunk_registry.size() == 13 and chunk_scenes_ok:
+		if chunk_registry.size() == 12 and chunk_scenes_ok:
 			passed += 1
 		else:
-			push_error("SMOKE FAIL: expected 13 valid chunk scenes, got %d" % chunk_registry.size())
+			push_error("SMOKE FAIL: expected 12 valid chunk scenes, got %d" % chunk_registry.size())
 			failed += 1
 	else:
 		push_error("SMOKE FAIL: regions.json is not a JSON object")
@@ -77,11 +78,12 @@ func _ready() -> void:
 	# 3. Region tracker maps the five world biomes as designed.
 	var region_script: Script = load("res://src/world/region_tracker.gd")
 	var mapping_ok: bool = (
-		region_script.get_region_id_for_cell(Vector2i(0, 0)) == "metropolis_starter"
-		and region_script.get_region_id_for_cell(Vector2i(-2, 0)) == "mountain_roads"
-		and region_script.get_region_id_for_cell(Vector2i(0, 2)) == "coastline"
-		and region_script.get_region_id_for_cell(Vector2i(-3, 0)) == "desert"
-		and region_script.get_region_id_for_cell(Vector2i(2, 0)) == "countryside"
+		region_script.get_region_id_for_cell(Vector2i(0, 0)) == "urban"
+		and region_script.get_region_id_for_cell(Vector2i(-2, 0)) == "rural_mountain"
+		and region_script.get_region_id_for_cell(Vector2i(0, 2)) == "nature"
+		and region_script.get_region_id_for_cell(Vector2i(2, 2)) == "nature"
+		and region_script.get_region_id_for_cell(Vector2i(1, 1)) == "nature"
+		and region_script.get_region_id_for_cell(Vector2i(-3, 0)).is_empty()
 	)
 	if mapping_ok:
 		passed += 1
@@ -181,5 +183,34 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: time-of-day signal or imported EN/AR translations unavailable")
 		failed += 1
 
-	print("SPEED STORM V10 SMOKE CHECK — PASSED: %d | FAILED: %d" % [passed, failed])
+
+	# 9. Procedural world features and shader assets must be present.
+	var builder_script: Script = load("res://src/world/world_feature_builder.gd")
+	var lake_shader: Shader = load("res://assets/shaders/lake_water.gdshader")
+	var waterfall_shader: Shader = load("res://assets/shaders/waterfall_flow.gdshader")
+	if builder_script != null and lake_shader != null and waterfall_shader != null:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: V12 procedural environment resources missing")
+		failed += 1
+
+	# 10. The approved world design must retain its exact area allocation.
+	var design_value: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/world_design.json"))
+	var design_ok := false
+	if typeof(design_value) == TYPE_DICTIONARY:
+		var distribution: Dictionary = design_value.get("area_distribution_percent", {})
+		design_ok = (
+			int(distribution.get("forests_gardens_greenery", 0)) == 40
+			and int(distribution.get("lakes_and_water", 0)) == 15
+			and int(distribution.get("mountains_and_countryside", 0)) == 15
+			and int(distribution.get("urban_towers_and_facilities", 0)) == 30
+			and design_value.get("zones", []).size() == 3
+		)
+	if design_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: approved V12 world design contract changed or missing")
+		failed += 1
+
+	print("SPEED STORM V12 SMOKE CHECK — PASSED: %d | FAILED: %d" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)

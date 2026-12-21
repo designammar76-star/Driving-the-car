@@ -1,4 +1,6 @@
 extends Node3D
+
+const WORLD_FEATURE_BUILDER_SCRIPT = preload("res://src/world/world_feature_builder.gd")
 ## Distance-based region streamer with asynchronous scene loading and chunk-owned landmarks.
 
 @export var manifest_path: String = "res://data/world/regions.json"
@@ -10,16 +12,19 @@ var _chunk_registry: Dictionary = {} # "gx,gz" -> {id, scene, gx, gz}
 var _loaded_chunks: Dictionary = {} # "gx,gz" -> Node3D
 var _pending_paths: Dictionary = {} # "gx,gz" -> scene path
 var _landmark_loader: Node
+var _world_feature_builder: RefCounted
 var _last_cell: Vector2i = Vector2i(99999, 99999)
 var _last_region: String = ""
 
 
 func _ready() -> void:
 	_load_manifest()
+	_world_feature_builder = WORLD_FEATURE_BUILDER_SCRIPT.new()
 	_landmark_loader = get_node_or_null(landmark_loader_path)
 	if _landmark_loader != null and _landmark_loader.has_method("ensure_manifest_loaded"):
 		_landmark_loader.call("ensure_manifest_loaded")
 	if target_node != null:
+		target_node.global_position = GameManager.pending_spawn_pos
 		_update_streaming(target_node.global_position, true)
 
 
@@ -174,6 +179,9 @@ func _instantiate_chunk(key: String, packed: PackedScene) -> void:
 	)
 	add_child(instance)
 	_loaded_chunks[key] = instance
+
+	if _world_feature_builder != null:
+		_world_feature_builder.call("apply_to_chunk", str(chunk_meta.get("id", "")), instance)
 
 	if _landmark_loader != null and _landmark_loader.has_method("spawn_for_chunk"):
 		_landmark_loader.call("spawn_for_chunk", str(chunk_meta.get("id", "")), instance)

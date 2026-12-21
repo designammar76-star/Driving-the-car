@@ -6,33 +6,37 @@ This checklist is for a future production release. The GitHub Actions workflow c
 
 - [ ] Generate a release keystore outside the repository.
 - [ ] Store the keystore and passwords in protected GitHub Actions secrets or a secure local secret store.
-- [ ] Configure Godot's release signing settings without committing private credentials.
+- [ ] Configure Godot release signing without committing private credentials.
 - [ ] Export and inspect a signed Android App Bundle (AAB).
-- [ ] Verify the package ID remains `com.aetherdrive.game` when upgrading an existing installation.
+- [ ] Verify the package ID remains com.aetherdrive.game when upgrading an existing installation.
 
 Example one-time keystore command (run securely and back up the keystore):
 
-```bash
+~~~bash
 keytool -genkeypair -v -keystore speed-storm-release.jks -alias speed_storm \
   -keyalg RSA -keysize 2048 -validity 10000
-```
+~~~
 
-## 2. Device QA
+## 2. World and device QA
 
-- [ ] Install the exported APK/AAB on the minimum supported Android version and a representative mid-range device.
+- [ ] Import all V12 assets in Godot 4.3 without resource or shader errors.
+- [ ] Install the exported ARM64 APK on a representative Android device.
 - [ ] Verify touch steering, throttle, brake, handbrake, camera and headlights.
-- [ ] Verify switching all four garage vehicles updates the model and vehicle-specific physics.
-- [ ] Verify chunk streaming and landmark spawn/despawn while driving between regions.
+- [ ] Verify all four garage vehicles and vehicle-specific physics.
+- [ ] Drive the urban/coastal/countryside loop in both directions.
+- [ ] Drive the mountain branch and verify road/terrain collision at every chunk boundary.
+- [ ] Verify lake shoreline, fountain, waterfall and generated terrain on device.
+- [ ] Verify bridge V3 only after import and collision QA; V2 remains active until then.
 - [ ] Verify English and Arabic translations, RTL layout, safe-area insets and screen orientation.
 - [ ] Verify pause/resume, save persistence and recovery.
-- [ ] Run a 30-minute thermal and memory soak test across all five regions.
+- [ ] Run a 30-minute thermal and memory soak test across all three zones.
 
 ## 3. Permissions and data safety
 
 - [ ] Inspect the final APK/AAB manifest rather than relying only on export-preset settings.
-- [ ] Confirm that requested permissions match shipped features.
-- [ ] Review save-data storage, crash reporting and any future network services.
-- [ ] Update store privacy disclosures if data collection or network features are introduced.
+- [ ] Confirm requested permissions match shipped features.
+- [ ] Review save-data storage, crash reporting and future network services.
+- [ ] Update store privacy disclosures if data collection or network services are introduced.
 
 ## 4. Store readiness
 

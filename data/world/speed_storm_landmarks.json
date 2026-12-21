@@ -1,7 +1,7 @@
 {
   "brand_title_en": "SPEED STORM",
   "brand_title_ar": "سرعة قصوى",
-  "version": "v10",
+  "version": "v12",
   "ui_assets": {
     "app_icon": "res://assets/ui/app_icon.png",
     "splash_banner": "res://assets/ui/splash_banner.jpg",
@@ -17,11 +17,11 @@
       "chunk": "metro_north",
       "model": "res://assets/world/speed_storm_apex_tower.glb",
       "position": [
-        42.0,
-        0.0,
-        -58.0
+        42,
+        0,
+        -58
       ],
-      "rotation_y_deg": 18.0
+      "rotation_y_deg": 18
     },
     {
       "id": "central_apex_tower_east",
@@ -29,11 +29,11 @@
       "chunk": "metro_east",
       "model": "res://assets/world/speed_storm_apex_tower.glb",
       "position": [
-        68.0,
-        0.0,
-        12.0
+        68,
+        0,
+        12
       ],
-      "rotation_y_deg": -72.0
+      "rotation_y_deg": -72
     },
     {
       "id": "central_terrace_tower_center",
@@ -41,11 +41,11 @@
       "chunk": "metro_center",
       "model": "res://assets/world/speed_storm_terrace_tower.glb",
       "position": [
-        -46.0,
-        0.0,
-        -24.0
+        -46,
+        0,
+        -24
       ],
-      "rotation_y_deg": 0.0
+      "rotation_y_deg": 0
     },
     {
       "id": "central_terrace_tower_west",
@@ -53,11 +53,11 @@
       "chunk": "metro_west",
       "model": "res://assets/world/speed_storm_terrace_tower.glb",
       "position": [
-        -52.0,
-        0.0,
-        34.0
+        -52,
+        0,
+        34
       ],
-      "rotation_y_deg": 90.0
+      "rotation_y_deg": 90
     },
     {
       "id": "marina_waterfront_park_main",
@@ -65,23 +65,23 @@
       "chunk": "coast_marina",
       "model": "res://assets/world/speed_storm_waterfront_park.glb",
       "position": [
-        0.0,
-        0.0,
-        28.0
+        0,
+        0,
+        28
       ],
-      "rotation_y_deg": 0.0
+      "rotation_y_deg": 0
     },
     {
-      "id": "central_helix_spire_south",
+      "id": "central_modern_tower_south",
       "region": "metropolis_starter",
       "chunk": "metro_south",
-      "model": "res://assets/world/fbx_2k/speed_storm_helix_spire_2k.fbx",
+      "model": "res://assets/world/futuristic_tower_v2.glb",
       "position": [
-        54.0,
-        0.0,
-        48.0
+        54,
+        0,
+        48
       ],
-      "rotation_y_deg": 35.0
+      "rotation_y_deg": 35
     }
   ],
   "fbx_2k_assets": [

@@ -1,0 +1,64 @@
+{
+  "version": "v12",
+  "project": "SPEED STORM",
+  "design_profile": "realistic_future",
+  "area_distribution_percent": {
+    "forests_gardens_greenery": 40,
+    "lakes_and_water": 15,
+    "mountains_and_countryside": 15,
+    "urban_towers_and_facilities": 30
+  },
+  "zones": [
+    {
+      "id": "urban",
+      "visual_requirements": ["varied futuristic towers", "multi-level streets", "public plazas", "modern facilities"],
+      "target_area_share_percent": 30
+    },
+    {
+      "id": "nature",
+      "visual_requirements": ["irregular natural hybrid lake", "dancing fountain", "forests and gardens", "future bridge", "waterfront promenades"],
+      "target_area_share_percent": 55
+    },
+    {
+      "id": "rural_mountain",
+      "visual_requirements": ["winding mountain roads", "natural ridgelines", "rock formations", "waterfall", "rural scenery"],
+      "target_area_share_percent": 15
+    }
+  ],
+  "road_network": {
+    "primary": "continuous_circular_loop",
+    "secondary": ["urban_connectors", "nature_zone_access_roads", "winding_mountain_passes"],
+    "requirement": "all_three_zones_must_be_reachable_by_driving_without_scene_teleportation"
+  },
+  "bridge": {
+    "asset": "res://assets/world/futuristic_bridge_v2.glb",
+    "deck_to_keep": "primary_driving_surface",
+    "remove_unwanted_extra_raised_floor": true,
+    "preserve_supports": true,
+    "side_ramps": "two_curved_descending_side_ramps_reaching_ground_level",
+    "collision": "match_final_driving_surface_and_support_geometry_only",
+    "candidate_asset": "res://assets/world/futuristic_bridge_v3.glb",
+    "candidate_status": "separately_generated_candidate_not_tracked_in_repository_yet; V2 remains active until V3 import/collision QA"
+  },
+  "lake": {
+    "type": "natural_irregular_hybrid",
+    "shoreline": "organic_natural_outline_with_subtle_future_geometry",
+    "water_effect": "shader_driven",
+    "fountain": "dancing_fountain_with_particles_and_splash_effects"
+  },
+  "implemented_world_features": {
+    "lake": "procedural_irregular_mesh_with_animated_shader",
+    "fountain": "procedural_base_with_jet_and_mist_particles",
+    "mountain_pass": "procedural_heightfield_with_static_collision_and_curved_road",
+    "mountain_ridge": "procedural_ridge_with_waterfall_shader_and_spray",
+    "country_hills": "rolling_terrain_with_curved_road"
+  },
+  "performance": {
+    "engine": "Godot 4.3",
+    "platform": "Android ARM64",
+    "chunk_size_m": 250,
+    "streaming": "distance_based_chunk_loading",
+    "required_techniques": ["LOD", "spatial_chunking", "MultiMesh_for_repeated_vegetation", "mobile_material_budgets"]
+  },
+  "area_distribution_status": "design_target_not_yet_measured_against_final_mesh_coverage"
+}

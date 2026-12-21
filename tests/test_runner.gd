@@ -49,7 +49,13 @@ func _ready() -> void:
 	var wth_cls := preload("res://src/world/weather_system.gd")
 	_check("weather_rain_grip", wth_cls.get_grip_for_weather(wth_cls.Weather.HEAVY_RAIN) < wth_cls.get_grip_for_weather(wth_cls.Weather.CLEAR))
 
+	var world_builder := preload("res://src/world/world_feature_builder.gd").new()
+	var lake_mesh: ArrayMesh = world_builder.call("_radial_water_mesh", 20.0, 32.0, 32, 1.0)
+	var winding_points: PackedVector3Array = world_builder.call("_make_winding_path", 18.0)
+	_check("procedural_lake_mesh", lake_mesh != null and lake_mesh.get_surface_count() == 1)
+	_check("procedural_winding_road_shape", winding_points.size() == 33 and absf(winding_points[8].z) > 1.0 and absf(winding_points[16].z) < 0.01)
+
 	fsm.free()
 	save_mgr.free()
-	print("SPEED STORM V10 TESTS — PASSED: %d | FAILED: %d" % [_passed, _failed])
+	print("SPEED STORM V12 TESTS — PASSED: %d | FAILED: %d" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)

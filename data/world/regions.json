@@ -1,10 +1,32 @@
 {
-  "chunk_size_m": 250.0,
+  "schema_version": 2,
+  "chunk_size_m": 250,
+  "zones": [
+    {
+      "id": "urban",
+      "name_en": "Urban District",
+      "name_ar": "المنطقة الحضرية",
+      "target_area_share_percent": 30
+    },
+    {
+      "id": "nature",
+      "name_en": "Nature & Waterfront",
+      "name_ar": "المنطقة الطبيعية والواجهة المائية",
+      "target_area_share_percent": 55
+    },
+    {
+      "id": "rural_mountain",
+      "name_en": "Mountain Countryside",
+      "name_ar": "الريف الجبلي",
+      "target_area_share_percent": 15
+    }
+  ],
   "regions": [
     {
       "id": "metropolis_starter",
+      "zone_id": "urban",
       "name_en": "Metropolis",
-      "name_ar": "\u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0627\u0644\u062d\u062f\u064a\u062b\u0629",
+      "name_ar": "المدينة الحديثة",
       "chunks": [
         {
           "id": "metro_center",
@@ -40,8 +62,9 @@
     },
     {
       "id": "mountain_roads",
+      "zone_id": "rural_mountain",
       "name_en": "Mountain Roads",
-      "name_ar": "\u0627\u0644\u0637\u0631\u0642 \u0627\u0644\u062c\u0628\u0644\u064a\u0629",
+      "name_ar": "الطرق الجبلية",
       "chunks": [
         {
           "id": "mountain_pass",
@@ -59,8 +82,9 @@
     },
     {
       "id": "coastline",
-      "name_en": "Coastline",
-      "name_ar": "\u0627\u0644\u0633\u0627\u062d\u0644",
+      "zone_id": "nature",
+      "name_en": "Waterfront",
+      "name_ar": "الواجهة المائية",
       "chunks": [
         {
           "id": "coast_highway",
@@ -73,43 +97,31 @@
           "gx": 1,
           "gz": 2,
           "scene": "res://scenes/world/chunks/coast_marina.tscn"
-        }
-      ]
-    },
-    {
-      "id": "desert",
-      "name_en": "Desert",
-      "name_ar": "\u0627\u0644\u0635\u062d\u0631\u0627\u0621",
-      "chunks": [
-        {
-          "id": "desert_dunes",
-          "gx": -3,
-          "gz": 0,
-          "scene": "res://scenes/world/chunks/desert_dunes.tscn"
         },
         {
-          "id": "desert_trails",
-          "gx": -3,
+          "id": "nature_connector",
+          "gx": 1,
           "gz": 1,
-          "scene": "res://scenes/world/chunks/desert_trails.tscn"
+          "scene": "res://scenes/world/chunks/nature_connector.tscn"
         }
       ]
     },
     {
       "id": "countryside",
-      "name_en": "Countryside",
-      "name_ar": "\u0627\u0644\u0631\u064a\u0641",
+      "zone_id": "nature",
+      "name_en": "Green Countryside",
+      "name_ar": "الريف الأخضر",
       "chunks": [
         {
           "id": "country_hills",
           "gx": 2,
-          "gz": 0,
+          "gz": 2,
           "scene": "res://scenes/world/chunks/country_hills.tscn"
         },
         {
           "id": "country_village",
           "gx": 2,
-          "gz": -1,
+          "gz": 1,
           "scene": "res://scenes/world/chunks/country_village.tscn"
         }
       ]

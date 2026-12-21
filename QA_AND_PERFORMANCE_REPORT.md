@@ -1,41 +1,46 @@
-# SPEED STORM V10 — QA and Verification Report
+# SPEED STORM V12 — QA and Verification Report
 
-## Repository inventory
+## Source inventory and world contract
 
-| Area | Current source inventory |
+| Item | V12 source state |
 |---|---:|
-| Selectable garage vehicles | 4 |
-| Vehicle GLB files | 6 |
-| World GLB files | 15 |
-| Regions | 5 |
-| Streamed chunks | 13 |
-| Data-driven landmark placements | 6 |
-| Localization languages | English and Arabic |
+| Active world zones | 3 |
+| Subregions | 4 |
+| Streamed chunks | 12 |
+| Area allocation target | 40 / 15 / 15 / 30 |
+| Existing vehicle GLB assets | 6 |
+| Existing world GLB assets | 15 |
+| Landmark placements | 6 |
+| Localization | Arabic and English |
 
-The inventory is based on the current repository structure. Asset presence alone does not certify visual quality, runtime stability or device performance.
+The area figures are design targets, not measured mesh coverage.
 
-## Issues addressed in V10 maintenance
+## V12 changes
 
-- Reconnected the landmark manifest loader to chunk spawn/unload so landmark instances follow streamed chunk lifetime.
-- Added the missing day/night event signal and initialized headlight state on the first lighting update.
-- Connected the garage-selected vehicle spawner to the metropolis driving scene.
-- Corrected the AETHER GT and Solaris Hyper model paths to match the vehicle catalog.
-- Centralized vehicle physics configuration so mass, center of mass, fuel, RPM and wheel references are refreshed after vehicle selection.
-- Expanded smoke checks for chunk scenes, vehicle models, landmark references, scene wiring, imported translations and landmark lifecycle.
-- Made the CI import/test/export sequence explicit and verified generated English/Arabic translation resources before testing.
+- Added a chunk-scoped procedural world builder.
+- Added an animated irregular lake-water shader and a waterfall-flow shader.
+- Added fountain jet/mist particles, mountain and countryside heightfields, and static collision for generated terrain and road meshes.
+- Added a natural connector chunk and road segments designed to meet at shared chunk boundaries.
+- Replaced the excluded FBX landmark reference with an existing tracked GLB so the Android export filter does not remove a live landmark.
+- Updated the world manifest, region tracker, fast-travel spawn positions and map selector to expose only the three approved zones.
+- Updated Android project/export version to 0.12.0 while preserving the package ID and mobile asset exclusions.
 
 ## Verification status
 
 | Check | Status |
 |---|---|
-| ZIP archive integrity and static GLB loading | Checked during source-package inspection |
-| GitHub source edits | Awaiting verification of the new commit |
-| Godot 4.3 clean import | Must be confirmed by the new Actions run |
-| Unit tests | Must be confirmed by the new Actions run |
-| Expanded smoke tests | Must be confirmed by the new Actions run |
-| ARM64 debug APK export | Must be confirmed by a non-empty `speed-storm-debug-apk` artifact |
-| Physical Android device QA | Not yet verified |
-| Performance, thermal and memory profiling | Not yet verified |
-| Production AAB/signing and Play Store compliance | Not yet verified |
+| JSON and manifest structure | Static validation performed |
+| Scene/resource paths | Static validation performed |
+| GDScript syntax and Godot 4.3 import | Pending V12 GitHub Actions |
+| Unit test scene | Pending V12 GitHub Actions |
+| Smoke test scene | Pending V12 GitHub Actions |
+| ARM64 debug APK export | Pending V12 GitHub Actions |
+| APK artifact inspection | Pending V12 GitHub Actions |
+| Physical Android driving/collision QA | Not yet verified |
+| Full loop and all chunk-boundary drivability | Requires runtime testing |
+| Area coverage against final geometry | Not yet measured |
+| Bridge V3 import and collision QA | Not yet completed |
+| Thermal, memory and frame-time profiling | Not yet verified |
+| Production AAB/signing | Not part of the debug workflow |
 
-**Release assessment:** this report is not a release certification. Do not label V10 release-ready until CI, artifact inspection and physical-device QA have passed.
+**Release assessment:** V12 is an environment-development build, not a release certification. Do not call the world or APK production-ready until CI passes, the artifact is inspected, and physical-device QA is complete.
