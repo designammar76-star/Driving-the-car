@@ -79,7 +79,7 @@ func _process(_delta: float) -> void:
 		_last_cell = cell
 		_update_streaming(target_node.global_position, false)
 		var region_script: Script = preload("res://src/world/region_tracker.gd")
-		var region_id := region_script.get_region_id_for_cell(cell)
+		var region_id: String = region_script.get_region_id_for_cell(cell)
 		if region_id != _last_region:
 			_last_region = region_id
 			EventBus.player_region_changed.emit(region_id)

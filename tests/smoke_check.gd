@@ -1,7 +1,8 @@
-extends SceneTree
+extends Node
 ## V10 smoke checks for streamed content, selectable vehicles, translations and runtime wiring.
+## Runs as a project scene so configured autoload singletons are initialized first.
 
-func _init() -> void:
+func _ready() -> void:
 	var passed := 0
 	var failed := 0
 
@@ -181,4 +182,4 @@ func _init() -> void:
 		failed += 1
 
 	print("SPEED STORM V10 SMOKE CHECK — PASSED: %d | FAILED: %d" % [passed, failed])
-	quit(0 if failed == 0 else 1)
+	get_tree().quit(0 if failed == 0 else 1)

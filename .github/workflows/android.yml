@@ -63,9 +63,6 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --editor --path . --import --quit
-
-          # Godot 4.3 creates CSV translation files during the import pass.
-          # A second editor pass validates the generated resources on a clean checkout.
           test -s data/localization/translations.en.translation
           test -s data/localization/translations.ar.translation
           godot --headless --editor --path . --quit
@@ -74,8 +71,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path . --script res://tests/test_runner.gd
-          godot --headless --path . --script res://tests/smoke_check.gd
+          # Run tests as project scenes: Godot initializes configured autoloads
+          # before loading these scenes, unlike a standalone --script SceneTree.
+          godot --headless --path . res://tests/test_runner.tscn
+          godot --headless --path . res://tests/smoke_check.tscn
 
       - name: Export ARM64 Debug APK
         shell: bash

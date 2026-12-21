@@ -1,7 +1,8 @@
-extends SceneTree
+extends Node
 ## Headless automated verification for Milestones 1 through 5.
+## Runs as a project scene so configured autoload singletons are initialized first.
 
-func _init() -> void:
+func _ready() -> void:
 	var passed := 0
 	var failed := 0
 
@@ -16,8 +17,9 @@ func _init() -> void:
 	if save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60: passed += 1
 	else: failed += 1
 	var f := FileAccess.open(test_path, FileAccess.WRITE)
-	f.store_string("{CORRUPTED_JSON")
-	f.close()
+	if f != null:
+		f.store_string("{CORRUPTED_JSON")
+		f.close()
 	if save_mgr.load_game(test_path) and int(save_mgr.get_setting("fps_cap", 30)) == 60: passed += 1
 	else: failed += 1
 
@@ -55,4 +57,4 @@ func _init() -> void:
 	save_mgr.free()
 
 	print("SPEED STORM V10 TESTS — PASSED: %d | FAILED: %d" % [passed, failed])
-	quit(0 if failed == 0 else 1)
+	get_tree().quit(0 if failed == 0 else 1)
