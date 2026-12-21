@@ -21,7 +21,9 @@ var _surface_grip_mult: float = 1.0 # Updated by WeatherSystem in M6
 func _ready() -> void:
 	_load_spec()
 	apply_vehicle_configuration()
-	EventBus.vehicle_headlights_toggled.connect(_on_headlights_toggled)
+	var _eb_r: Node = get_node_or_null("/root/EventBus")
+	if _eb_r != null and _eb_r.has_signal("vehicle_headlights_toggled"):
+		_eb_r.connect("vehicle_headlights_toggled", _on_headlights_toggled)
 
 
 func apply_vehicle_configuration() -> void:
@@ -184,7 +186,9 @@ func _physics_process(delta: float) -> void:
 	_wheel_spin += (forward_speed / maxf(radius, 0.1)) * delta
 	_fuel_l = maxf(0.0, _fuel_l - (0.002 + throttle * 0.015) * delta)
 	var fuel_ratio := _fuel_l / maxf(float(spec.get("fuel_capacity_l", 62.0)), 1.0)
-	EventBus.vehicle_telemetry_updated.emit(_speed_kmh, _rpm, float(spec.get("max_rpm", 7500.0)), _gear, fuel_ratio)
+	var _eb_t: Node = get_node_or_null("/root/EventBus")
+	if _eb_t != null and _eb_t.has_signal("vehicle_telemetry_updated"):
+		_eb_t.emit_signal("vehicle_telemetry_updated", _speed_kmh, _rpm, float(spec.get("max_rpm", 7500.0)), _gear, fuel_ratio)
 
 func _update_drivetrain(forward_speed: float, throttle: float, brake: float, delta: float) -> float:
 	_shift_cooldown = maxf(0.0, _shift_cooldown - delta)

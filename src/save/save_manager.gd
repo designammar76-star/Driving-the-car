@@ -70,7 +70,7 @@ func save_game(target_path: String = SAVE_PATH) -> bool:
 
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
-		EventBus.save_completed.emit(false, "Cannot open temp save file")
+		_emit_eb("save_completed", [false, "Cannot open temp save file"])
 		return false
 	f.store_string(encoded)
 	f.flush()
@@ -88,7 +88,7 @@ func save_game(target_path: String = SAVE_PATH) -> bool:
 		ProjectSettings.globalize_path(target_path)
 	)
 	var ok := (err == OK)
-	EventBus.save_completed.emit(ok, "OK" if ok else "Rename error %d" % err)
+	_emit_eb("save_completed", [ok, "OK" if ok else "Rename error %d" % err])
 	return ok
 
 func load_game(target_path: String = SAVE_PATH) -> bool:
@@ -102,7 +102,7 @@ func load_game(target_path: String = SAVE_PATH) -> bool:
 	var backup := _try_read_and_validate(bak_path)
 	if not backup.is_empty():
 		data = _migrate_if_needed(backup)
-		EventBus.save_recovered_from_backup.emit()
+		_emit_eb("save_recovered_from_backup")
 		save_game(target_path)
 		return true
 
@@ -156,3 +156,10 @@ func reset_progression_keep_settings() -> void:
 	data = create_default_save()
 	if not saved_settings.is_empty():
 		data["settings"] = saved_settings
+
+
+func _emit_eb(sig: String, args: Array = []) -> void:
+	if is_inside_tree():
+		var eb: Node = get_node_or_null("/root/EventBus")
+		if eb != null and eb.has_signal(sig):
+			eb.callv("emit_signal", [sig] + args)
