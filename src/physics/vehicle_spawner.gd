@@ -5,7 +5,7 @@ extends Node
 
 const SPEC_MAP: Dictionary = {
 	"aether_starter_sedan": {
-		"model": "res://assets/vehicles/aether_gt_sedan.glb",
+		"model": "res://assets/vehicles/futuristic_hypercar_v2.glb",
 		"spec": "res://data/vehicles/aether_gt_sedan.json"
 	},
 	"dune_titan_4x4": {
@@ -17,7 +17,7 @@ const SPEC_MAP: Dictionary = {
 		"spec": "res://data/vehicles/apex_coupe_r.json"
 	},
 	"solaris_hyper": {
-		"model": "res://assets/vehicles/solaris_hyper.glb",
+		"model": "res://assets/vehicles/futuristic_hypercar_v2.glb",
 		"spec": "res://data/vehicles/solaris_hyper.json"
 	}
 }
@@ -35,10 +35,6 @@ func _ready() -> void:
 	var model_path := str(entry.get("model", ""))
 	var spec_path := str(entry.get("spec", ""))
 
-	var old_model := vehicle_body.get_node_or_null("Model")
-	if old_model != null:
-		old_model.free()
-
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		push_error("VehicleSpawner: vehicle model is missing: %s" % model_path)
 		return
@@ -54,6 +50,11 @@ func _ready() -> void:
 	if instance == null:
 		push_error("VehicleSpawner: model root must be Node3D: %s" % model_path)
 		return
+
+	var old_model := vehicle_body.get_node_or_null("Model")
+	if old_model != null:
+		old_model.name = "Model_Old"
+		old_model.queue_free()
 
 	instance.name = "Model"
 	instance.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, -0.05, 0.0))
