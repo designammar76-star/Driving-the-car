@@ -97,6 +97,12 @@
           "gx": 1,
           "gz": 2,
           "scene": "res://scenes/world/chunks/coast_marina.tscn"
+        },
+        {
+          "id": "nature_connector",
+          "gx": 1,
+          "gz": 1,
+          "scene": "res://scenes/world/chunks/nature_connector.tscn"
         }
       ]
     },
