@@ -11,6 +11,10 @@ func apply_to_chunk(chunk_id: String, root: Node3D) -> void:
 	match chunk_id:
 		"metro_center":
 			_build_urban_connector(root)
+		"metro_north", "metro_south":
+			_build_city_axis(root)
+		"metro_east":
+			_build_city_crossroad(root)
 		"metro_west":
 			_build_mountain_connector(root)
 		"coast_highway":
@@ -146,10 +150,12 @@ func _build_mountain_pass(root: Node3D) -> void:
 
 
 func _build_ridge(root: Node3D) -> void:
-	for placeholder in ["Prop_0", "Prop_1"]:
+	for placeholder in ["Prop_0", "Prop_1", "MainRoad", "CrossRoad"]:
 		var old_node := root.get_node_or_null(placeholder)
 		if old_node != null:
 			old_node.queue_free()
+	_add_drivable_strip(root, "RidgeNorthSouthRoad", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, 125.0)), 13.5)
+	_add_drivable_strip(root, "RidgeEastWestRoad", _make_linear_path(Vector2(-125.0, 0.0), Vector2(125.0, 0.0)), 13.5)
 	_add_heightfield(root, "NaturalMountainRidge", "ridge", PackedVector3Array())
 	_build_waterfall(root)
 
@@ -170,6 +176,16 @@ func _build_country_hills(root: Node3D) -> void:
 
 func _build_urban_connector(root: Node3D) -> void:
 	_add_drivable_strip(root, "UrbanWestLoopRoad", _make_linear_path(Vector2(-125.0, 0.0), Vector2(125.0, 0.0)), 13.5)
+	_add_drivable_strip(root, "UrbanNorthSouthRoad", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, 125.0)), 13.5)
+
+
+func _build_city_axis(root: Node3D) -> void:
+	_add_drivable_strip(root, "UrbanNorthSouthRoad", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, 125.0)), 13.5)
+
+
+func _build_city_crossroad(root: Node3D) -> void:
+	_build_city_axis(root)
+	_add_drivable_strip(root, "UrbanEastWestRoad", _make_linear_path(Vector2(-125.0, 0.0), Vector2(125.0, 0.0)), 13.5)
 
 
 func _build_mountain_connector(root: Node3D) -> void:
@@ -177,6 +193,10 @@ func _build_mountain_connector(root: Node3D) -> void:
 
 
 func _build_coast_highway(root: Node3D) -> void:
+	var old_road := root.get_node_or_null("MainRoad")
+	if old_road != null:
+		old_road.queue_free()
+	_add_drivable_strip(root, "CoastNorthSouthRoad", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, 125.0)), 13.5)
 	_add_drivable_strip(root, "CoastToMarinaConnector", _make_linear_path(Vector2(-125.0, -110.0), Vector2(125.0, -110.0)), 13.5)
 
 
