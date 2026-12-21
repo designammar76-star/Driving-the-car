@@ -9,8 +9,16 @@ const GRID := 32
 
 func apply_to_chunk(chunk_id: String, root: Node3D) -> void:
 	match chunk_id:
+		"metro_center":
+			_build_urban_connector(root)
+		"metro_west":
+			_build_mountain_connector(root)
+		"coast_highway":
+			_build_coast_highway(root)
 		"coast_marina":
 			_build_lake(root)
+		"nature_connector":
+			_build_nature_connector(root)
 		"mountain_pass":
 			_build_mountain_pass(root)
 		"mountain_ridge":
@@ -23,6 +31,11 @@ func _build_lake(root: Node3D) -> void:
 	var old_water := root.get_node_or_null("OceanPlane")
 	if old_water != null:
 		old_water.queue_free()
+
+	# The coastal road crosses the northern shoreline and remains clear of the lake.
+	_add_drivable_strip(root, "CoastalLakeRoad", _make_linear_path(Vector2(-125.0, -110.0), Vector2(125.0, -110.0)), 13.5)
+	_add_drivable_strip(root, "CoastalNorthAccess", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, -110.0)), 13.5)
+
 	var center := Vector3(76.0, 0.07, 0.0)
 	var water_mat := _shader_material(LAKE_SHADER, {
 		"deep_color": Color(0.015, 0.18, 0.27, 1.0),
@@ -127,6 +140,8 @@ func _build_mountain_pass(root: Node3D) -> void:
 	if old_road != null:
 		old_road.queue_free()
 	_add_drivable_strip(root, "MountainWindingRoad", path, 13.5)
+	# A short branch joins the winding road to the ridge road at the northern chunk edge.
+	_add_drivable_strip(root, "MountainRidgeAccess", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, 0.0)), 13.5)
 	_add_heightfield(root, "MountainPassTerrain", "pass", path)
 
 
@@ -140,12 +155,53 @@ func _build_ridge(root: Node3D) -> void:
 
 
 func _build_country_hills(root: Node3D) -> void:
-	var path := _make_winding_path(12.0)
+	var path := _make_bezier_path(
+		Vector2(-125.0, -110.0),
+		Vector2(-65.0, -110.0),
+		Vector2(0.0, -95.0),
+		Vector2(0.0, -125.0)
+	)
 	var old_road := root.get_node_or_null("MainRoad")
 	if old_road != null:
 		old_road.queue_free()
 	_add_drivable_strip(root, "CountrysideCurvedRoad", path, 13.5)
 	_add_heightfield(root, "RollingCountrysideTerrain", "country", path)
+
+
+func _build_urban_connector(root: Node3D) -> void:
+	_add_drivable_strip(root, "UrbanWestLoopRoad", _make_linear_path(Vector2(-125.0, 0.0), Vector2(125.0, 0.0)), 13.5)
+
+
+func _build_mountain_connector(root: Node3D) -> void:
+	_add_drivable_strip(root, "MetroToMountainRoad", _make_linear_path(Vector2(-125.0, 0.0), Vector2(125.0, 0.0)), 13.5)
+
+
+func _build_coast_highway(root: Node3D) -> void:
+	_add_drivable_strip(root, "CoastToMarinaConnector", _make_linear_path(Vector2(-125.0, -110.0), Vector2(125.0, -110.0)), 13.5)
+
+
+func _build_nature_connector(root: Node3D) -> void:
+	_add_drivable_strip(root, "NatureNorthSouthRoad", _make_linear_path(Vector2(0.0, -125.0), Vector2(0.0, 125.0)), 13.5)
+	_add_drivable_strip(root, "NatureVillageRoad", _make_linear_path(Vector2(-125.0, 0.0), Vector2(125.0, 0.0)), 13.5)
+
+
+func _make_linear_path(start: Vector2, finish: Vector2) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for i in range(17):
+		var t := float(i) / 16.0
+		var point := start.lerp(finish, t)
+		points.append(Vector3(point.x, 0.07, point.y))
+	return points
+
+
+func _make_bezier_path(start: Vector2, control_a: Vector2, control_b: Vector2, finish: Vector2) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for i in range(33):
+		var t := float(i) / 32.0
+		var u := 1.0 - t
+		var point := start * (u * u * u) + control_a * (3.0 * u * u * t) + control_b * (3.0 * u * t * t) + finish * (t * t * t)
+		points.append(Vector3(point.x, 0.07, point.y))
+	return points
 
 
 func _make_winding_path(amplitude: float) -> PackedVector3Array:
