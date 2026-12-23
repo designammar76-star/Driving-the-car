@@ -280,8 +280,10 @@ func _apply_anti_roll_pair(left_name: String, right_name: String, stiffness: flo
 	var body_up := global_transform.basis.y
 	var left_contact: Vector3 = left_wheel.get("contact_pos", global_position)
 	var right_contact: Vector3 = right_wheel.get("contact_pos", global_position)
-	apply_force(-body_up * anti_roll_force, left_contact - global_position)
-	apply_force(body_up * anti_roll_force, right_contact - global_position)
+	# Positive force means the left side was more compressed:
+	# lift the left side and push the right side down to oppose body roll.
+	apply_force(body_up * anti_roll_force, left_contact - global_position)
+	apply_force(-body_up * anti_roll_force, right_contact - global_position)
 
 
 static func calculate_anti_roll_force(

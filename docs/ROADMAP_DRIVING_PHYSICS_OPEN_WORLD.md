@@ -34,11 +34,11 @@
 ### D3. Vehicle dynamics and tire model
 - [x] Existing baseline: RigidBody3D vehicle with four raycast suspension points, configurable vehicle specs, torque curve, automatic gears, basic tire forces, braking and handbrake.
 - [ ] Validate wheel positions, wheel radius, wheelbase, track width, mass and center of mass against each supported GLB vehicle.
-- [ ] Improve suspension response: per-wheel spring/damper tuning, travel limits, anti-roll behavior and stable contact on uneven terrain.
+- [ ] Improve suspension response: per-wheel spring/damper tuning and travel limits remain pending. Front/rear anti-roll force is now implemented with per-vehicle stiffness values; uneven-terrain validation is pending.
 - [x] Use slip-angle lateral response and a combined longitudinal/lateral friction-ellipse limit; avoid exceeding normal load × surface grip. Automated numeric checks are added; Godot QA is pending.
 - [ ] Add controlled traction control and ABS behavior; tune assists by driving mode.
 - [ ] Tune RWD/AWD/FWD distribution from vehicle specifications; do not assume every car is RWD.
-- [ ] Add surface grip integration for dry asphalt, wet asphalt, dirt and other authored road surfaces.
+- [x] Integrate collider-specific surface grip metadata for authored asphalt roads and procedural dirt/rock terrain, combined with the weather grip multiplier. Physical tuning remains pending.
 - [ ] Validate acceleration, braking distance, cornering, drift initiation, counter-steer and recovery.
 - [ ] Keep physics at 60 Hz and profile CPU cost on the target Android device.
 
@@ -96,12 +96,14 @@
 - [x] Corrected garage catalog-to-spawner vehicle model mapping for AETHER GT and Solaris Hyper.
 - [x] Corrected visual wheel-side mapping after the imported +Z-facing GLB is rotated 180 degrees to match the physics -Z forward axis.
 - [x] Corrected visual wheel vertical placement for the model root's -0.05 m offset.
+- [x] Added per-vehicle front/rear anti-roll stiffness and force pairs to oppose body roll; automated force-direction checks added.
+- [x] Added collider surface-grip metadata for asphalt and terrain, combined with weather and driving-mode grip.
 - [x] Moved player region spawn height to 0.40 m to bring all four vehicle configurations into suspension-ray contact range.
 - [x] Uploaded the exact approved Modern_fountain.glb, bridge V5, circular park, lake-shore boardwalk, two mountain-rock GLBs and steering-wheel PNG to this branch.
 - [x] Added authored lake-shore, park and mountain-rock placements to the landmark manifest; LandmarkLoader now supports per-asset scale.
 - [x] Removed procedural fountain/shoreline stand-ins from the lake builder; shader water remains part of the hybrid lake.
 - [x] Replaced metro_center's V2 bridge instance with the reusable V5 scene; its collision is generated only from Lower_Roadway_Asphalt, never from the raised upper garden deck.
-- [ ] Complete Godot 4.3 QA on the simplified headless smoke suite; latest run must pass before PR review.
+- [ ] Complete Godot 4.3 QA on the anti-roll and collider-grip changes; latest run must pass before PR review.
 - [ ] Tune bridge/park/shore placements visually on Android; verify vehicle spawn and road continuity across chunk boundaries.
 - [ ] Validate steering ergonomics, braking, drift, camera and FPS on the physical Android device.
 - [ ] Select and integrate a second distinct driveable bridge asset; do not treat the previous faulty V2 bridge as a completed second bridge.
