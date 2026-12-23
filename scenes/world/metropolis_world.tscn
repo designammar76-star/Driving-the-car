@@ -67,7 +67,7 @@ script = ExtResource("7_trf")
 player_vehicle = NodePath("../PlayerVehicle")
 
 [node name="PlayerVehicle" type="RigidBody3D" parent="." node_paths=PackedStringArray("model_root")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.65, 28.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.40, 28.0)
 script = ExtResource("2_phys")
 model_root = NodePath("Model")
 

@@ -50,9 +50,13 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: regions.json is not a JSON object")
 		failed += 2
 
-	# 2. All four selectable catalog vehicles must map to loadable GLB scenes.
+	# 2. All four selectable catalog vehicles must load with wheel visuals
+	# aligned to their physics positions after the +Z -> -Z model rotation.
 	var catalog_value: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/customization/catalog.json"))
 	var catalog_ok := true
+	var vehicle_controller: Script = load("res://src/physics/aether_vehicle_controller.gd")
+	var vehicle_spawner_script: Script = load("res://src/physics/vehicle_spawner.gd")
+	var spawner_map: Dictionary = vehicle_spawner_script.get_script_constant_map().get("SPEC_MAP", {})
 	if typeof(catalog_value) == TYPE_DICTIONARY:
 		var catalog: Dictionary = catalog_value
 		var vehicles: Array = catalog.get("vehicles", [])
@@ -63,16 +67,46 @@ func _ready() -> void:
 				catalog_ok = false
 				continue
 			var vehicle: Dictionary = vehicle_value
+			var vehicle_id := str(vehicle.get("id", ""))
 			var model_path := str(vehicle.get("model", ""))
-			if model_path.is_empty() or (load(model_path) as PackedScene) == null:
-				push_error("SMOKE FAIL: catalog vehicle model cannot load: %s" % model_path)
+			var spawner_entry: Dictionary = spawner_map.get(vehicle_id, {})
+			var spec_path := str(spawner_entry.get("spec", ""))
+			var model_scene := load(model_path) as PackedScene if not model_path.is_empty() else null
+			var spec_value: Variant = JSON.parse_string(FileAccess.get_file_as_string(spec_path)) if FileAccess.file_exists(spec_path) else null
+			if model_scene == null or typeof(spec_value) != TYPE_DICTIONARY:
+				push_error("SMOKE FAIL: catalog vehicle model/spec cannot load: %s" % vehicle_id)
 				catalog_ok = false
+				continue
+
+			var vehicle_model := model_scene.instantiate() as Node3D
+			vehicle_model.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, -0.05, 0.0))
+			var wheel_specs: Array = spec_value.get("wheels", [])
+			if wheel_specs.size() != 4:
+				catalog_ok = false
+			for wheel_value in wheel_specs:
+				if typeof(wheel_value) != TYPE_DICTIONARY:
+					catalog_ok = false
+					continue
+				var wheel_spec: Dictionary = wheel_value
+				var visual_name := vehicle_controller.get_visual_wheel_name(str(wheel_spec.get("name", "")))
+				var visual_wheel := vehicle_model.find_child(visual_name, true, false) as Node3D
+				var position_values: Array = wheel_spec.get("pos", [])
+				if visual_wheel == null or position_values.size() < 3:
+					catalog_ok = false
+					continue
+				var visual_position := vehicle_model.transform * visual_wheel.position
+				var expected_x := float(position_values[0])
+				var expected_z := float(position_values[2])
+				if absf(visual_position.x - expected_x) > 0.015 or absf(visual_position.z - expected_z) > 0.015:
+					push_error("SMOKE FAIL: %s visual wheel %s does not match physics position" % [vehicle_id, wheel_spec.get("name", "")])
+					catalog_ok = false
+			vehicle_model.free()
 	else:
 		catalog_ok = false
 	if catalog_ok:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: vehicle catalog must contain four loadable vehicles")
+		push_error("SMOKE FAIL: vehicle catalog, spawner specs or rotated wheel alignment is inconsistent")
 		failed += 1
 
 	# 3. Region tracker maps the five world biomes as designed.

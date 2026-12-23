@@ -87,6 +87,11 @@ func _ready() -> void:
 
 	var str_cls := preload("res://src/world/world_streamer.gd")
 	_check("world_streamer_cell_map", str_cls.world_to_cell(Vector3(260.0, 0.0, -240.0), 250.0) == Vector2i(1, -1))
+	_check("region_spawn_heights_within_suspension_contact_range",
+		absf(GameManager.REGION_SPAWNS["urban"].y - 0.40) < 0.001
+		and absf(GameManager.REGION_SPAWNS["nature"].y - 0.40) < 0.001
+		and absf(GameManager.REGION_SPAWNS["rural_mountain"].y - 0.40) < 0.001
+	)
 
 	var fsm := preload("res://src/gameplay/mission_state_machine.gd").new()
 	fsm.load_catalog()
