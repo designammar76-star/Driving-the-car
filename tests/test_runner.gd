@@ -67,6 +67,38 @@ func _ready() -> void:
 	var combined_tire_force: Vector2 = veh_cls.limit_combined_tire_forces(8000.0, 8000.0, 10000.0, 1.0, 1.0)
 	_check("tire_friction_ellipse_limit", absf(combined_tire_force.length() - 10000.0) < 0.1)
 	_check("tire_zero_normal_load", veh_cls.limit_combined_tire_forces(500.0, 500.0, 0.0, 1.0, 1.0) == Vector2.ZERO)
+	_check("longitudinal_slip_zero_at_rolling_speed",
+		absf(veh_cls.calculate_longitudinal_slip_ratio(25.0, 10.0, 0.4)) < 0.001
+	)
+	_check("longitudinal_slip_direction_safe_in_reverse",
+		absf(veh_cls.calculate_longitudinal_slip_ratio(-30.0, -10.0, 0.4) - 0.2) < 0.001
+	)
+	_check("longitudinal_tire_force_tracks_slip",
+		veh_cls.calculate_longitudinal_tire_force(0.2, 4000.0, 1.0, 3.2) > 0.0
+		and veh_cls.calculate_longitudinal_tire_force(-0.2, 4000.0, 1.0, 3.2) < 0.0
+	)
+	_check("longitudinal_tire_force_respects_grip_limit",
+		absf(veh_cls.calculate_longitudinal_tire_force(2.0, 4000.0, 0.8, 3.2)) <= 3200.1
+	)
+	_check("tcs_reduces_wheel_spin",
+		is_equal_approx(veh_cls.calculate_tcs_scale(0.05, "SPORT"), 1.0)
+		and veh_cls.calculate_tcs_scale(0.8, "SPORT") < 1.0
+	)
+	_check("tcs_assistance_varies_by_mode",
+		veh_cls.calculate_tcs_scale(0.5, "ARCADE") < veh_cls.calculate_tcs_scale(0.5, "SPORT")
+		and veh_cls.calculate_tcs_scale(0.5, "SPORT") < veh_cls.calculate_tcs_scale(0.5, "SIMULATION")
+	)
+	_check("abs_releases_brakes_near_lockup",
+		veh_cls.calculate_abs_scale(-0.05, 25.0, "SPORT") == 1.0
+		and veh_cls.calculate_abs_scale(-0.6, 25.0, "SPORT") < 1.0
+	)
+	_check("abs_assistance_varies_by_mode",
+		veh_cls.calculate_abs_scale(-0.4, 25.0, "ARCADE") < veh_cls.calculate_abs_scale(-0.4, 25.0, "SPORT")
+		and veh_cls.calculate_abs_scale(-0.4, 25.0, "SPORT") < veh_cls.calculate_abs_scale(-0.4, 25.0, "SIMULATION")
+	)
+	_check("wheel_brake_torque_does_not_reverse_wheel",
+		is_zero_approx(veh_cls.integrate_wheel_angular_velocity(1.0, 0.0, 1000.0, 0.0, 1.5, 0.1))
+	)
 	_check("front_anti_roll_force_sign", absf(veh_cls.calculate_anti_roll_force(0.8, 0.2, 0.42, 10000.0) - 2520.0) < 0.1)
 	_check("rear_anti_roll_force_symmetry", absf(veh_cls.calculate_anti_roll_force(0.2, 0.8, 0.42, 10000.0) + 2520.0) < 0.1)
 	_check("equal_compression_no_anti_roll", is_zero_approx(veh_cls.calculate_anti_roll_force(0.5, 0.5, 0.42, 10000.0)))

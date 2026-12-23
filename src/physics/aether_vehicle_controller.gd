@@ -9,7 +9,6 @@ extends RigidBody3D
 var spec: Dictionary = {}
 var _wheels: Array[Dictionary] = []
 var _steer_angle: float = 0.0
-var _wheel_spin: float = 0.0
 var _rpm: float = 900.0
 var _gear: int = 1 # -1 = R, 0 = N, 1..6
 var _shift_cooldown: float = 0.0
@@ -74,6 +73,12 @@ func _setup_wheel_nodes() -> void:
 			"prev_compression": 0.0,
 			"grounded": false,
 			"contact_pos": Vector3.ZERO,
+			"angular_speed": 0.0,
+			"spin_angle": 0.0,
+			"spin_initialized": false,
+			"last_slip_ratio": 0.0,
+			"tcs_scale": 1.0,
+			"abs_scale": 1.0,
 			"visual": node_ref
 		})
 
@@ -144,10 +149,39 @@ func _physics_process(delta: float) -> void:
 		q.exclude = exclude
 		var hit := space.intersect_ray(q)
 
+		var wheel_inertia := maxf(float(spec.get("wheel_inertia_kg_m2", 1.5)), 0.2)
+		var wheel_omega := float(w.get("angular_speed", 0.0))
+		if not bool(w.get("spin_initialized", false)):
+			wheel_omega = forward_speed / maxf(radius, 0.1)
+			w["spin_initialized"] = true
+
+		var wheel_drive_torque := 0.0
+		if bool(w["driven"]) and driven_wheel_count > 0:
+			wheel_drive_torque = (engine_torque / float(driven_wheel_count)) * drive_input
+
+		var wheel_brake_torque := 0.0
+		if brake_input > 0.05:
+			var front_brake_share := clampf(float(spec.get("brake_bias_front", 0.62)), 0.0, 1.0)
+			var axle_share := front_brake_share if bool(w["steerable"]) else (1.0 - front_brake_share)
+			var per_wheel_brake_force := float(spec.get("brake_force_n", 11500.0)) * axle_share * 0.5 * brake_input
+			wheel_brake_torque += per_wheel_brake_force * radius
+		if handbrake and not bool(w["steerable"]):
+			wheel_brake_torque += float(spec.get("handbrake_force_n_per_wheel", 4200.0)) * radius
+
 		if hit.is_empty():
 			w["grounded"] = false
 			w["prev_compression"] = w["compression"]
 			w["compression"] = move_toward(w["compression"], 0.0, 4.0 * delta)
+			wheel_omega = integrate_wheel_angular_velocity(
+				wheel_omega,
+				wheel_drive_torque,
+				wheel_brake_torque,
+				0.0,
+				wheel_inertia,
+				delta
+			)
+			w["angular_speed"] = wheel_omega
+			w["spin_angle"] = fposmod(float(w.get("spin_angle", 0.0)) + wheel_omega * delta, TAU)
 			_update_wheel_visual(w, radius, rest_len)
 			continue
 
@@ -161,22 +195,22 @@ func _physics_process(delta: float) -> void:
 		w["prev_compression"] = compression
 		w["compression"] = compression
 
-		# Spring + damper vertical force
+		# Spring + damper vertical force.
 		var spring_f := maxf(0.0, compression * stiffness + comp_vel * damping)
 		var rel_pos := hit_pos - global_position
 		apply_force(hit_nrm * spring_f, rel_pos)
 
-		# Wheel orientation frame
+		# Wheel orientation frame and contact-point velocity.
 		var steer_local := _steer_angle if bool(w["steerable"]) else 0.0
 		var wheel_basis := global_transform.basis.rotated(global_transform.basis.y, steer_local)
 		var w_forward := -wheel_basis.z
 		var w_right := wheel_basis.x
 		var point_vel := linear_velocity + angular_velocity.cross(rel_pos)
-
-		# Tire response is based on slip angle and is saturated by the
-		# combined longitudinal/lateral friction ellipse below.
 		var v_lon := point_vel.dot(w_forward)
 		var v_lat := point_vel.dot(w_right)
+
+		# Read material grip from the actual collider, then combine it with
+		# weather and the selected driving mode.
 		var drift_factor := 0.38 if (handbrake and not bool(w["steerable"])) else 1.0
 		var surface_collider: Object = hit.get("collider")
 		var surface_grip := 1.0
@@ -184,26 +218,61 @@ func _physics_process(delta: float) -> void:
 			surface_grip = normalize_surface_grip(float(surface_collider.get_meta("surface_grip")))
 		var effective_lateral_grip := lat_grip_base * surface_grip * drift_factor
 		var effective_longitudinal_grip := lon_grip_base * surface_grip
+
+		# Lateral force is derived from slip angle.
 		var slip_angle := atan2(v_lat, maxf(absf(v_lon), 1.5))
-		var cornering_stiffness := float(spec.get("cornering_stiffness", 4.8))
+		var cornering_stiffness := maxf(float(spec.get("cornering_stiffness", 4.8)), 0.1)
 		var lat_force := -tanh(slip_angle * cornering_stiffness) * spring_f * effective_lateral_grip
 
-		# Distribute axle torque and total brake force across the actual wheel count.
-		var lon_force := 0.0
-		if bool(w["driven"]) and driven_wheel_count > 0:
-			var per_wheel_torque := engine_torque / float(driven_wheel_count)
-			var wheel_force := (per_wheel_torque * absf(drive_input)) / maxf(radius, 0.1)
-			lon_force += wheel_force * (1.0 if drive_input >= 0.0 else -1.0)
-		if brake_input > 0.05:
-			var front_brake_share := clampf(float(spec.get("brake_bias_front", 0.62)), 0.0, 1.0)
-			var axle_share := front_brake_share if bool(w["steerable"]) else (1.0 - front_brake_share)
-			var per_wheel_brake_force := float(spec.get("brake_force_n", 11500.0)) * axle_share * 0.5
-			lon_force += -signf(v_lon) * per_wheel_brake_force * brake_input
-		if handbrake and not bool(w["steerable"]):
-			lon_force += -signf(v_lon) * float(spec.get("handbrake_force_n_per_wheel", 4200.0))
+		# Predict wheel spin under drive/brake torque. TCS reduces engine torque
+		# when the driven wheel overspeeds; ABS modulates brake torque near lockup.
+		var predicted_omega := integrate_wheel_angular_velocity(
+			wheel_omega,
+			wheel_drive_torque,
+			wheel_brake_torque,
+			0.0,
+			wheel_inertia,
+			delta
+		)
+		var predicted_slip := calculate_longitudinal_slip_ratio(predicted_omega, v_lon, radius)
+		var tcs_scale := 1.0
+		if bool(w["driven"]) and absf(drive_input) > 0.05:
+			tcs_scale = calculate_tcs_scale(predicted_slip, mode)
+		var effective_drive_torque := wheel_drive_torque * tcs_scale
 
-		# A tire cannot deliver full cornering AND full acceleration/braking at
-		# the same time. Limit both components against the same normal load.
+		predicted_omega = integrate_wheel_angular_velocity(
+			wheel_omega,
+			effective_drive_torque,
+			wheel_brake_torque,
+			0.0,
+			wheel_inertia,
+			delta
+		)
+		predicted_slip = calculate_longitudinal_slip_ratio(predicted_omega, v_lon, radius)
+		var abs_scale := 1.0
+		if wheel_brake_torque > 0.0:
+			abs_scale = calculate_abs_scale(predicted_slip, absf(v_lon), mode)
+		var effective_brake_torque := wheel_brake_torque * abs_scale
+
+		predicted_omega = integrate_wheel_angular_velocity(
+			wheel_omega,
+			effective_drive_torque,
+			effective_brake_torque,
+			0.0,
+			wheel_inertia,
+			delta
+		)
+		var longitudinal_slip := calculate_longitudinal_slip_ratio(predicted_omega, v_lon, radius)
+		var longitudinal_stiffness := maxf(float(spec.get("longitudinal_stiffness", 3.2)), 0.1)
+		var lon_force := calculate_longitudinal_tire_force(
+			longitudinal_slip,
+			spring_f,
+			effective_longitudinal_grip,
+			longitudinal_stiffness
+		)
+
+		# Enforce the combined tire friction ellipse for lateral and longitudinal
+		# force, then feed the realized contact force back into wheel spin.
 		var tire_forces := limit_combined_tire_forces(
 			lat_force,
 			lon_force,
@@ -214,12 +283,23 @@ func _physics_process(delta: float) -> void:
 		apply_force(w_right * tire_forces.x, rel_pos)
 		apply_force(w_forward * tire_forces.y, rel_pos)
 
+		wheel_omega = integrate_wheel_angular_velocity(
+			wheel_omega,
+			effective_drive_torque,
+			effective_brake_torque,
+			tire_forces.y,
+			wheel_inertia,
+			delta
+		)
+		w["angular_speed"] = wheel_omega
+		w["last_slip_ratio"] = longitudinal_slip
+		w["tcs_scale"] = tcs_scale
+		w["abs_scale"] = abs_scale
+		w["spin_angle"] = fposmod(float(w.get("spin_angle", 0.0)) + wheel_omega * delta, TAU)
 		_update_wheel_visual(w, radius, dist - radius)
 
 	_apply_anti_roll_forces(rest_len)
 
-	# Spin visual wheels
-	_wheel_spin += (forward_speed / maxf(radius, 0.1)) * delta
 	_fuel_l = maxf(0.0, _fuel_l - (0.002 + throttle * 0.015) * delta)
 	var fuel_ratio := _fuel_l / maxf(float(spec.get("fuel_capacity_l", 62.0)), 1.0)
 	var _eb_t: Node = get_node_or_null("/root/EventBus")
@@ -242,6 +322,98 @@ static func get_visual_wheel_name(physics_wheel_name: String) -> String:
 
 static func combine_steering_input(keyboard_input: float, touch_input: float) -> float:
 	return clampf(keyboard_input + touch_input, -1.0, 1.0)
+
+
+static func calculate_longitudinal_slip_ratio(
+	wheel_angular_speed: float,
+	vehicle_longitudinal_speed: float,
+	wheel_radius: float,
+	minimum_reference_speed: float = 2.0
+) -> float:
+	var wheel_surface_speed := wheel_angular_speed * maxf(wheel_radius, 0.01)
+	var reference_speed := absf(vehicle_longitudinal_speed)
+	var direction := signf(vehicle_longitudinal_speed)
+	if reference_speed < 0.5:
+		direction = signf(wheel_surface_speed)
+	if is_zero_approx(direction):
+		return 0.0
+	var denominator := maxf(reference_speed, maxf(minimum_reference_speed, 0.1))
+	return clampf((wheel_surface_speed - vehicle_longitudinal_speed) * direction / denominator, -3.0, 3.0)
+
+
+static func calculate_longitudinal_tire_force(
+	slip_ratio: float,
+	normal_load: float,
+	longitudinal_grip: float,
+	stiffness: float
+) -> float:
+	if normal_load <= 0.0:
+		return 0.0
+	var force_limit := normal_load * maxf(longitudinal_grip, 0.0)
+	return tanh(slip_ratio * maxf(stiffness, 0.1)) * force_limit
+
+
+static func calculate_tcs_scale(slip_ratio: float, mode: String) -> float:
+	var threshold := 0.24
+	var minimum_scale := 0.48
+	match mode:
+		"SIMULATION":
+			threshold = 0.42
+			minimum_scale = 0.72
+		"ARCADE":
+			threshold = 0.12
+			minimum_scale = 0.22
+	var positive_slip := maxf(slip_ratio, 0.0)
+	if positive_slip <= threshold:
+		return 1.0
+	var fade := clampf((positive_slip - threshold) / maxf(0.85 - threshold, 0.1), 0.0, 1.0)
+	return lerpf(1.0, minimum_scale, fade)
+
+
+static func calculate_abs_scale(slip_ratio: float, vehicle_speed: float, mode: String) -> float:
+	if vehicle_speed < 3.0:
+		return 1.0
+	var threshold := 0.20
+	var minimum_scale := 0.45
+	match mode:
+		"SIMULATION":
+			threshold = 0.34
+			minimum_scale = 0.72
+		"ARCADE":
+			threshold = 0.12
+			minimum_scale = 0.20
+	var brake_slip := maxf(-slip_ratio, 0.0)
+	if brake_slip <= threshold:
+		return 1.0
+	var fade := clampf((brake_slip - threshold) / maxf(0.8 - threshold, 0.1), 0.0, 1.0)
+	return lerpf(1.0, minimum_scale, fade)
+
+
+static func integrate_wheel_angular_velocity(
+	current_speed: float,
+	drive_torque: float,
+	brake_torque: float,
+	longitudinal_tire_force: float,
+	wheel_inertia: float,
+	delta: float
+) -> float:
+	var inertia := maxf(wheel_inertia, 0.1)
+	var resistance_direction := signf(current_speed)
+	if is_zero_approx(resistance_direction):
+		resistance_direction = signf(drive_torque)
+	var net_torque := (
+		drive_torque
+		- resistance_direction * maxf(brake_torque, 0.0)
+		- longitudinal_tire_force * 0.34
+	)
+	var next_speed := current_speed + (net_torque / inertia) * maxf(delta, 0.0)
+	if (
+		not is_zero_approx(current_speed)
+		and signf(next_speed) != signf(current_speed)
+		and brake_torque > absf(drive_torque)
+	):
+		next_speed = 0.0
+	return clampf(next_speed, -1800.0, 1800.0)
 
 
 func _find_wheel_state(wheel_name: String) -> Dictionary:
@@ -396,7 +568,7 @@ func _update_wheel_visual(w: Dictionary, radius: float, travel_len: float) -> vo
 	var model_root_y_offset := model_root.position.y if model_root != null else 0.0
 	vis.position.y = get_visual_wheel_local_y(rest_pos.y, travel_len, model_root_y_offset)
 	var steer_y := _steer_angle if bool(w["steerable"]) else 0.0
-	vis.rotation = Vector3(_wheel_spin, steer_y, 0.0)
+	vis.rotation = Vector3(float(w.get("spin_angle", 0.0)), steer_y, 0.0)
 
 
 static func get_visual_wheel_local_y(rest_y: float, travel_len: float, model_root_y_offset: float) -> float:
