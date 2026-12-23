@@ -24,6 +24,8 @@ func _notification(what: int) -> void:
 		pivot_offset = size * 0.5
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_PREDELETE:
 		_cancel_steering()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_cancel_steering()
 
 
 func _gui_input(event: InputEvent) -> void:
