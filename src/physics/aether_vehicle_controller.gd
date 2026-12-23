@@ -73,6 +73,7 @@ func _setup_wheel_nodes() -> void:
 			"compression": 0.0,
 			"prev_compression": 0.0,
 			"grounded": false,
+			"contact_pos": Vector3.ZERO,
 			"visual": node_ref
 		})
 
@@ -152,6 +153,7 @@ func _physics_process(delta: float) -> void:
 
 		w["grounded"] = true
 		var hit_pos: Vector3 = hit["position"]
+		w["contact_pos"] = hit_pos
 		var hit_nrm: Vector3 = hit["normal"]
 		var dist := origin.distance_to(hit_pos)
 		var compression := clampf((rest_len + radius - dist) / rest_len, 0.0, 1.0)
@@ -176,7 +178,12 @@ func _physics_process(delta: float) -> void:
 		var v_lon := point_vel.dot(w_forward)
 		var v_lat := point_vel.dot(w_right)
 		var drift_factor := 0.38 if (handbrake and not bool(w["steerable"])) else 1.0
-		var effective_lateral_grip := lat_grip_base * drift_factor
+		var surface_collider: Object = hit.get("collider")
+		var surface_grip := 1.0
+		if surface_collider != null and surface_collider.has_meta("surface_grip"):
+			surface_grip = normalize_surface_grip(float(surface_collider.get_meta("surface_grip")))
+		var effective_lateral_grip := lat_grip_base * surface_grip * drift_factor
+		var effective_longitudinal_grip := lon_grip_base * surface_grip
 		var slip_angle := atan2(v_lat, maxf(absf(v_lon), 1.5))
 		var cornering_stiffness := float(spec.get("cornering_stiffness", 4.8))
 		var lat_force := -tanh(slip_angle * cornering_stiffness) * spring_f * effective_lateral_grip
@@ -202,12 +209,14 @@ func _physics_process(delta: float) -> void:
 			lon_force,
 			spring_f,
 			effective_lateral_grip,
-			lon_grip_base
+			effective_longitudinal_grip
 		)
 		apply_force(w_right * tire_forces.x, rel_pos)
 		apply_force(w_forward * tire_forces.y, rel_pos)
 
 		_update_wheel_visual(w, radius, dist - radius)
+
+	_apply_anti_roll_forces(rest_len)
 
 	# Spin visual wheels
 	_wheel_spin += (forward_speed / maxf(radius, 0.1)) * delta
@@ -233,6 +242,59 @@ static func get_visual_wheel_name(physics_wheel_name: String) -> String:
 
 static func combine_steering_input(keyboard_input: float, touch_input: float) -> float:
 	return clampf(keyboard_input + touch_input, -1.0, 1.0)
+
+
+func _find_wheel_state(wheel_name: String) -> Dictionary:
+	for wheel_state in _wheels:
+		if str(wheel_state.get("name", "")) == wheel_name:
+			return wheel_state
+	return {}
+
+
+func _apply_anti_roll_forces(rest_len: float) -> void:
+	var front_stiffness := maxf(float(spec.get("front_anti_roll_stiffness_n_m", 0.0)), 0.0)
+	var rear_stiffness := maxf(float(spec.get("rear_anti_roll_stiffness_n_m", 0.0)), 0.0)
+	_apply_anti_roll_pair("wheel_fl", "wheel_fr", front_stiffness, rest_len)
+	_apply_anti_roll_pair("wheel_rl", "wheel_rr", rear_stiffness, rest_len)
+
+
+func _apply_anti_roll_pair(left_name: String, right_name: String, stiffness: float, rest_len: float) -> void:
+	if stiffness <= 0.0:
+		return
+	var left_wheel := _find_wheel_state(left_name)
+	var right_wheel := _find_wheel_state(right_name)
+	if left_wheel.is_empty() or right_wheel.is_empty():
+		return
+	if not bool(left_wheel.get("grounded", false)) or not bool(right_wheel.get("grounded", false)):
+		return
+
+	var anti_roll_force := calculate_anti_roll_force(
+		float(left_wheel.get("compression", 0.0)),
+		float(right_wheel.get("compression", 0.0)),
+		rest_len,
+		stiffness
+	)
+	if is_zero_approx(anti_roll_force):
+		return
+
+	var body_up := global_transform.basis.y
+	var left_contact: Vector3 = left_wheel.get("contact_pos", global_position)
+	var right_contact: Vector3 = right_wheel.get("contact_pos", global_position)
+	apply_force(-body_up * anti_roll_force, left_contact - global_position)
+	apply_force(body_up * anti_roll_force, right_contact - global_position)
+
+
+static func calculate_anti_roll_force(
+	left_compression: float,
+	right_compression: float,
+	rest_length: float,
+	stiffness_n_m: float
+) -> float:
+	return (left_compression - right_compression) * maxf(rest_length, 0.0) * maxf(stiffness_n_m, 0.0)
+
+
+static func normalize_surface_grip(surface_grip: float) -> float:
+	return clampf(surface_grip, 0.25, 1.25)
 
 
 static func limit_combined_tire_forces(

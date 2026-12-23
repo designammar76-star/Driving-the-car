@@ -164,7 +164,7 @@ func _add_drivable_strip(root: Node3D, node_name: String, points: PackedVector3A
 	var road_mat := StandardMaterial3D.new()
 	road_mat.albedo_color = Color(0.105, 0.115, 0.125, 1.0)
 	road_mat.roughness = 0.86
-	_add_static_mesh(root, node_name, road_mesh, road_mat)
+	_add_static_mesh(root, node_name, road_mesh, road_mat, 1.0)
 
 
 func _add_heightfield(root: Node3D, node_name: String, mode: String, road_points: PackedVector3Array) -> void:
@@ -192,7 +192,8 @@ func _add_heightfield(root: Node3D, node_name: String, mode: String, road_points
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.96
-	_add_static_mesh(root, node_name, mesh, mat)
+	var terrain_grip := 0.78 if mode == "pass" or mode == "ridge" else 0.84
+	_add_static_mesh(root, node_name, mesh, mat, terrain_grip)
 
 
 func _height_at(x: float, z: float, mode: String, path: PackedVector3Array) -> float:
@@ -327,9 +328,10 @@ func _make_mesh(vertices: PackedVector3Array, indices: PackedInt32Array, colors:
 	return mesh
 
 
-func _add_static_mesh(root: Node3D, node_name: String, mesh: ArrayMesh, material: Material) -> void:
+func _add_static_mesh(root: Node3D, node_name: String, mesh: ArrayMesh, material: Material, surface_grip: float = 1.0) -> void:
 	var body := StaticBody3D.new()
 	body.name = node_name
+	body.set_meta("surface_grip", clampf(surface_grip, 0.25, 1.25))
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
 	visual.material_override = material

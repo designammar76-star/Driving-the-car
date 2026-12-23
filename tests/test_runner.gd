@@ -67,6 +67,10 @@ func _ready() -> void:
 	var combined_tire_force: Vector2 = veh_cls.limit_combined_tire_forces(8000.0, 8000.0, 10000.0, 1.0, 1.0)
 	_check("tire_friction_ellipse_limit", absf(combined_tire_force.length() - 10000.0) < 0.1)
 	_check("tire_zero_normal_load", veh_cls.limit_combined_tire_forces(500.0, 500.0, 0.0, 1.0, 1.0) == Vector2.ZERO)
+	_check("front_anti_roll_force_sign", absf(veh_cls.calculate_anti_roll_force(0.8, 0.2, 0.42, 10000.0) - 2520.0) < 0.1)
+	_check("rear_anti_roll_force_symmetry", absf(veh_cls.calculate_anti_roll_force(0.2, 0.8, 0.42, 10000.0) + 2520.0) < 0.1)
+	_check("equal_compression_no_anti_roll", is_zero_approx(veh_cls.calculate_anti_roll_force(0.5, 0.5, 0.42, 10000.0)))
+	_check("surface_grip_clamped", absf(veh_cls.normalize_surface_grip(0.78) - 0.78) < 0.001 and is_equal_approx(veh_cls.normalize_surface_grip(2.0), 1.25))
 	_check("driving_mode_steering_profiles", veh_cls.get_mode_steer_rate("SIMULATION") < veh_cls.get_mode_steer_rate("SPORT") and veh_cls.get_mode_steer_rate("SPORT") < veh_cls.get_mode_steer_rate("ARCADE"))
 	_check("driving_mode_grip_profiles", veh_cls.get_mode_lateral_grip_multiplier("SIMULATION") < veh_cls.get_mode_lateral_grip_multiplier("SPORT") and veh_cls.get_mode_lateral_grip_multiplier("SPORT") < veh_cls.get_mode_lateral_grip_multiplier("ARCADE"))
 
