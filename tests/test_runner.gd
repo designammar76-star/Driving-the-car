@@ -61,6 +61,9 @@ func _ready() -> void:
 	_check("visual_wheel_front_right_mirror", veh_cls.get_visual_wheel_name("wheel_fr") == "wheel_fl")
 	_check("visual_wheel_rear_left_mirror", veh_cls.get_visual_wheel_name("wheel_rl") == "wheel_rr")
 	_check("visual_wheel_rear_right_mirror", veh_cls.get_visual_wheel_name("wheel_rr") == "wheel_rl")
+	_check("visual_wheel_suspension_root_offset",
+		absf(veh_cls.get_visual_wheel_local_y(0.34, 0.42, -0.05) - (-0.03)) < 0.001
+	)
 	var combined_tire_force: Vector2 = veh_cls.limit_combined_tire_forces(8000.0, 8000.0, 10000.0, 1.0, 1.0)
 	_check("tire_friction_ellipse_limit", absf(combined_tire_force.length() - 10000.0) < 0.1)
 	_check("tire_zero_normal_load", veh_cls.limit_combined_tire_forces(500.0, 500.0, 0.0, 1.0, 1.0) == Vector2.ZERO)

@@ -329,9 +329,14 @@ func _update_wheel_visual(w: Dictionary, radius: float, travel_len: float) -> vo
 	if vis == null:
 		return
 	var rest_pos: Vector3 = w["local_pos"]
-	vis.position.y = rest_pos.y - clampf(travel_len, 0.05, 0.65)
+	var model_root_y_offset := model_root.position.y if model_root != null else 0.0
+	vis.position.y = get_visual_wheel_local_y(rest_pos.y, travel_len, model_root_y_offset)
 	var steer_y := _steer_angle if bool(w["steerable"]) else 0.0
 	vis.rotation = Vector3(_wheel_spin, steer_y, 0.0)
+
+
+static func get_visual_wheel_local_y(rest_y: float, travel_len: float, model_root_y_offset: float) -> float:
+	return rest_y - clampf(travel_len, 0.05, 0.65) - model_root_y_offset
 
 func _on_headlights_toggled(enabled: bool) -> void:
 	_headlights_on = enabled

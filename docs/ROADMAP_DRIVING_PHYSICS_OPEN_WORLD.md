@@ -43,14 +43,14 @@
 - [ ] Keep physics at 60 Hz and profile CPU cost on the target Android device.
 
 ### D4. Camera, feedback and vehicle response
-- [ ] Improve chase-camera follow using velocity-aware smoothing, damping and look-ahead.
-- [ ] Add restrained speed-reactive FOV and road-impact feedback without camera jitter.
+- [x] Implement velocity-aware chase-camera smoothing, position lead and look-ahead; physical camera tuning remains pending.
+- [x] Add restrained speed-reactive FOV (62–75 degrees); road-impact feedback and physical jitter validation remain pending.
 - [ ] Validate hood and cockpit camera placement against the actual vehicle model.
 - [ ] Connect engine, tire, braking, collision and surface audio to measured vehicle state.
 - [ ] Validate impact damage and recovery behavior without destabilizing the rigid body.
 
 ### D5. Driving HUD and accessibility
-- [ ] Show speed, gear, RPM, fuel and active driving mode clearly.
+- [x] HUD exposes speed, gear, RPM, fuel and active driving mode; landscape ergonomics and RTL/LTR validation remain pending.
 - [ ] Make touch targets large enough for landscape mobile use and avoid covering the road view.
 - [ ] Add optional sensitivity/dead-zone settings for steering.
 - [ ] Verify Arabic RTL and English LTR layout behavior.
@@ -92,16 +92,21 @@
 - [x] Added steering-axis and mode-profile unit checks; direct PNG asset replaced the previous Base64/JPEG decoding path that failed in Actions.
 - [x] Added combined tire friction-ellipse limiting, actual driven-wheel count torque distribution, and corrected front/rear brake force split.
 - [x] Added numeric unit checks for tire friction ellipse saturation and zero normal load.
+- [x] Added velocity-aware camera smoothing/look-ahead and speed-reactive FOV with deterministic math tests.
+- [x] Corrected garage catalog-to-spawner vehicle model mapping for AETHER GT and Solaris Hyper.
+- [x] Corrected visual wheel-side mapping after the imported +Z-facing GLB is rotated 180 degrees to match the physics -Z forward axis.
+- [x] Corrected visual wheel vertical placement for the model root's -0.05 m offset.
+- [x] Moved player region spawn height to 0.40 m to bring all four vehicle configurations into suspension-ray contact range.
 - [x] Uploaded the exact approved Modern_fountain.glb, bridge V5, circular park, lake-shore boardwalk, two mountain-rock GLBs and steering-wheel PNG to this branch.
 - [x] Added authored lake-shore, park and mountain-rock placements to the landmark manifest; LandmarkLoader now supports per-asset scale.
 - [x] Removed procedural fountain/shoreline stand-ins from the lake builder; shader water remains part of the hybrid lake.
 - [x] Replaced metro_center's V2 bridge instance with the reusable V5 scene; its collision is generated only from Lower_Roadway_Asphalt, never from the raised upper garden deck.
-- [ ] Verify Godot 4.3 import, unit tests, smoke tests and runtime GLB node names in the active QA workflow.
-- [ ] Tune bridge/park/shore placements visually after import; verify vehicle spawn and road continuity across chunk boundaries.
+- [ ] Complete Godot 4.3 QA on the simplified headless smoke suite; latest run must pass before PR review.
+- [ ] Tune bridge/park/shore placements visually on Android; verify vehicle spawn and road continuity across chunk boundaries.
 - [ ] Validate steering ergonomics, braking, drift, camera and FPS on the physical Android device.
 - [ ] Select and integrate a second distinct driveable bridge asset; do not treat the previous faulty V2 bridge as a completed second bridge.
 
 ## Change log
 
 - 2026-12-24: Created the living plan from the agreed SPEED STORM design and current repository inspection.
-- 2026-12-24: Integrated the touch wheel, friction-ellipse tire limit, approved asset manifests and a selective-collision wrapper for bridge V5 on feature/v12-complete-integration. Godot QA and physical-device verification remain mandatory.
+- 2026-12-24: Integrated the touch wheel, friction-ellipse tire limit, camera follow, vehicle asset mapping, approved asset manifests and selective-collision wrapper for bridge V5. Fountain jet origins now align with the authored nozzle ring. Godot QA and physical-device verification remain mandatory.
