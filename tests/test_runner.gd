@@ -38,6 +38,9 @@ func _ready() -> void:
 
 	_check("steering_axis_clamped", absf(veh_cls.combine_steering_input(0.7, 0.8) - 1.0) < 0.001)
 	_check("steering_axis_combined", absf(veh_cls.combine_steering_input(-0.5, 0.2) + 0.3) < 0.001)
+	var combined_tire_force: Vector2 = veh_cls.limit_combined_tire_forces(8000.0, 8000.0, 10000.0, 1.0, 1.0)
+	_check("tire_friction_ellipse_limit", absf(combined_tire_force.length() - 10000.0) < 0.1)
+	_check("tire_zero_normal_load", veh_cls.limit_combined_tire_forces(500.0, 500.0, 0.0, 1.0, 1.0) == Vector2.ZERO)
 	_check("driving_mode_steering_profiles", veh_cls.get_mode_steer_rate("SIMULATION") < veh_cls.get_mode_steer_rate("SPORT") and veh_cls.get_mode_steer_rate("SPORT") < veh_cls.get_mode_steer_rate("ARCADE"))
 	_check("driving_mode_grip_profiles", veh_cls.get_mode_lateral_grip_multiplier("SIMULATION") < veh_cls.get_mode_lateral_grip_multiplier("SPORT") and veh_cls.get_mode_lateral_grip_multiplier("SPORT") < veh_cls.get_mode_lateral_grip_multiplier("ARCADE"))
 	var steering_script: Script = load("res://src/ui/steering_wheel_control.gd")
