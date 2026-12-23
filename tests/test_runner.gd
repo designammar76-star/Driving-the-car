@@ -34,6 +34,25 @@ func _ready() -> void:
 
 	var veh_cls := preload("res://src/physics/aether_vehicle_controller.gd")
 	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/aether_gt_sedan.json"))
+
+	# Garage catalog and live spawner must select the same authored vehicle model.
+	var catalog_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/customization/catalog.json"))
+	var spawner_script: Script = load("res://src/physics/vehicle_spawner.gd")
+	var spawner_constants: Dictionary = spawner_script.get_script_constant_map()
+	var spawner_map: Dictionary = spawner_constants.get("SPEC_MAP", {})
+	var vehicle_mapping_ok := true
+	for catalog_entry_value in catalog_data.get("vehicles", []):
+		if typeof(catalog_entry_value) != TYPE_DICTIONARY:
+			vehicle_mapping_ok = false
+			continue
+		var catalog_entry: Dictionary = catalog_entry_value
+		var vehicle_id := str(catalog_entry.get("id", ""))
+		var spawner_entry: Dictionary = spawner_map.get(vehicle_id, {})
+		vehicle_mapping_ok = vehicle_mapping_ok and (
+			str(spawner_entry.get("model", "")) == str(catalog_entry.get("model", ""))
+			and FileAccess.file_exists(str(spawner_entry.get("spec", "")))
+		)
+	_check("garage_catalog_matches_vehicle_spawner_models", vehicle_mapping_ok)
 	_check("vehicle_torque_curve", absf(veh_cls.sample_torque_nm(spec, 5000.0) - 480.0) < 0.5)
 
 	_check("steering_axis_clamped", absf(veh_cls.combine_steering_input(0.7, 0.8) - 1.0) < 0.001)

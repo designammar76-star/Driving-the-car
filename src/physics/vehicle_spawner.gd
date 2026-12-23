@@ -5,7 +5,7 @@ extends Node
 
 const SPEC_MAP: Dictionary = {
 	"aether_starter_sedan": {
-		"model": "res://assets/vehicles/futuristic_hypercar_v2.glb",
+		"model": "res://assets/vehicles/aether_gt_sedan.glb",
 		"spec": "res://data/vehicles/aether_gt_sedan.json"
 	},
 	"dune_titan_4x4": {
@@ -17,7 +17,7 @@ const SPEC_MAP: Dictionary = {
 		"spec": "res://data/vehicles/apex_coupe_r.json"
 	},
 	"solaris_hyper": {
-		"model": "res://assets/vehicles/futuristic_hypercar_v2.glb",
+		"model": "res://assets/vehicles/solaris_hyper.glb",
 		"spec": "res://data/vehicles/solaris_hyper.json"
 	}
 }
