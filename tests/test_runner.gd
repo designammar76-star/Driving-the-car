@@ -40,6 +40,12 @@ func _ready() -> void:
 	_check("driving_mode_steering_profiles", veh_cls.get_mode_steer_rate("SIMULATION") < veh_cls.get_mode_steer_rate("SPORT") and veh_cls.get_mode_steer_rate("SPORT") < veh_cls.get_mode_steer_rate("ARCADE"))
 	_check("steering_wheel_script_exists", load("res://src/ui/steering_wheel_control.gd") != null)
 	_check("steering_wheel_reference_exists", FileAccess.file_exists("res://assets/ui/steering_wheel_reference.json"))
+	var wheel_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ui/steering_wheel_reference.json"))
+	var wheel_image := Image.new()
+	var wheel_bytes := PackedByteArray()
+	if typeof(wheel_data) == TYPE_DICTIONARY:
+		wheel_bytes = Marshalls.base64_to_raw(str(wheel_data.get("jpeg_base64", "")))
+	_check("steering_wheel_reference_decodes", wheel_image.load_jpg_from_buffer(wheel_bytes) == OK and wheel_image.get_width() > 0)
 
 	var str_cls := preload("res://src/world/world_streamer.gd")
 	_check("world_streamer_cell_map", str_cls.world_to_cell(Vector3(260.0, 0.0, -240.0), 250.0) == Vector2i(1, -1))
