@@ -60,7 +60,11 @@ func _setup_wheel_nodes() -> void:
 		var p: Array = w["pos"]
 		var node_ref: Node3D = null
 		if model_root != null:
-			node_ref = model_root.find_child(str(w["name"]), true, false)
+			# Imported vehicle GLBs face +Z. VehicleSpawner rotates the visual root
+			# by 180 degrees around Y to align it with the physics -Z forward axis,
+			# so left/right wheel nodes must be resolved on the opposite local side.
+			var visual_name := get_visual_wheel_name(str(w["name"]))
+			node_ref = model_root.find_child(visual_name, true, false)
 		_wheels.append({
 			"name": str(w["name"]),
 			"local_pos": Vector3(float(p[0]), float(p[1]), float(p[2])),
@@ -216,6 +220,15 @@ func _physics_process(delta: float) -> void:
 func _on_touch_control_changed(control_name: String, value: float) -> void:
 	if control_name == "steering_axis":
 		_touch_steer_input = clampf(value, -1.0, 1.0)
+
+
+static func get_visual_wheel_name(physics_wheel_name: String) -> String:
+	match physics_wheel_name:
+		"wheel_fl": return "wheel_fr"
+		"wheel_fr": return "wheel_fl"
+		"wheel_rl": return "wheel_rr"
+		"wheel_rr": return "wheel_rl"
+		_: return physics_wheel_name
 
 
 static func combine_steering_input(keyboard_input: float, touch_input: float) -> float:
