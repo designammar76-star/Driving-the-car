@@ -1,6 +1,5 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=16 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/vehicles/aether_gt_sedan.glb" id="1_car"]
 [ext_resource type="Script" path="res://src/physics/aether_vehicle_controller.gd" id="2_phys"]
 [ext_resource type="Script" path="res://src/physics/vehicle_camera_rig.gd" id="3_cam"]
 [ext_resource type="Script" path="res://src/audio/vehicle_audio_synth.gd" id="4_aud"]
@@ -66,17 +65,13 @@ script = ExtResource("12_lm")
 script = ExtResource("7_trf")
 player_vehicle = NodePath("../PlayerVehicle")
 
-[node name="PlayerVehicle" type="RigidBody3D" parent="." node_paths=PackedStringArray("model_root")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.40, 28.0)
+[node name="PlayerVehicle" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.85, 28.0)
 script = ExtResource("2_phys")
-model_root = NodePath("Model")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="PlayerVehicle"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
 shape = SubResource("CarBodyShape")
-
-[node name="Model" parent="PlayerVehicle" instance=ExtResource("1_car")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.02, 0)
 
 [node name="HeadlightL" type="SpotLight3D" parent="PlayerVehicle"]
 transform = Transform3D(1, 0, 0, 0, 0.99, 0.14, 0, -0.14, 0.99, -0.68, 0.56, -2.35)
@@ -97,10 +92,9 @@ spot_angle = 34.0
 [node name="VehicleAudio" type="AudioStreamPlayer" parent="PlayerVehicle"]
 script = ExtResource("4_aud")
 
-[node name="ImpactDamageSystem" type="Node" parent="PlayerVehicle" node_paths=PackedStringArray("vehicle_body", "body_mesh_root")]
+[node name="ImpactDamageSystem" type="Node" parent="PlayerVehicle" node_paths=PackedStringArray("vehicle_body")]
 script = ExtResource("10_dmg")
 vehicle_body = NodePath("..")
-body_mesh_root = NodePath("../Model")
 
 [node name="ImpactAudioSynth" type="Node" parent="PlayerVehicle"]
 script = ExtResource("11_iaud")

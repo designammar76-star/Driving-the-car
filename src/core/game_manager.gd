@@ -11,14 +11,14 @@ const SCENE_WORLD_MAP := "res://scenes/ui/world_map_menu.tscn"
 const SCENE_MISSIONS := "res://scenes/ui/missions_menu.tscn"
 
 const REGION_SPAWNS := {
-	"urban": Vector3(4.0, 0.40, 18.0),
-	"nature": Vector3(250.0, 0.40, 500.0),
-	"rural_mountain": Vector3(-500.0, 0.40, 0.0)
+	"urban": Vector3(4.0, 0.85, 18.0),
+	"nature": Vector3(250.0, 0.85, 500.0),
+	"rural_mountain": Vector3(-500.0, 0.85, 0.0)
 }
 
 var current_state: GameState = GameState.BOOT
 var active_driving_mode: String = "SPORT"
-var pending_spawn_pos: Vector3 = Vector3(4.0, 0.40, 18.0)
+var pending_spawn_pos: Vector3 = Vector3(4.0, 0.85, 18.0)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
