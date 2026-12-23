@@ -71,8 +71,15 @@
     "position": [0, 0, -92],
     "rotation_y_deg": 90,
     "scale": 0.75,
-    "side_ramps": "authored lower-roadway ramps descend to ground level at both ends",
-    "validation_status": "Godot import, runtime node-name and physical driveability checks pending",
+    "roadway_local_bounds_m": {
+      "x": [-166.0, 166.0],
+      "y": [0.0, 16.15]
+    },
+    "ground_level_ramp_endpoints_local_y_m": [0.0, 0.0],
+    "world_roadway_z_bounds_m": [-216.5, 32.5],
+    "side_ramps": "authored lower-roadway mesh includes both descending approaches, terminating at ground level",
+    "collision_validation": "450 source vertices and 896 triangles; collision includes both ramps and excludes upper garden deck",
+    "validation_status": "Godot import, collision generation and authored ground-level ramp geometry passed; Android high-speed crossing pending",
     "secondary_driveable_bridge": {
       "status": "pending_distinct_asset_selection",
       "note": "Do not reuse the faulty V2 deck as a completed second driveable bridge."

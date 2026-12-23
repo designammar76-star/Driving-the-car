@@ -66,8 +66,8 @@
 
 ### W2. Roads, bridges and collisions
 - [ ] Build a continuous connected road network with urban and rural branches.
-- [ ] Integrate exactly two realistic driveable bridges. Primary bridge V5 is wired into metro_center with ground-reaching authored ramps; the second distinct bridge asset is still pending selection.
-- [ ] Ensure bridge V5 lower asphalt deck and both ramps are continuous and driveable. Its collision wrapper intentionally excludes the raised garden/upper-deck meshes; Godot smoke and device crossing tests are pending.
+- [x] Integrate the first realistic driveable bridge: V5 is wired into metro_center. Its authored lower-roadway GLB mesh includes two ramps ending at Y≈0; a second distinct bridge asset is still pending selection.
+- [x] Verify the V5 lower asphalt deck and both approach ramps are part of one continuous collision mesh (450 vertices / 896 triangles; endpoint Y≈0). The wrapper excludes raised garden/upper-deck meshes. Physical high-speed crossing is still pending.
 - [ ] Test high-speed crossings, edge transitions, suspension travel and camera clearance.
 
 ### W3. Nature, lake and landmarks
@@ -96,13 +96,14 @@
 - [x] Corrected garage catalog-to-spawner vehicle model mapping for AETHER GT and Solaris Hyper.
 - [x] Corrected visual wheel-side mapping after the imported +Z-facing GLB is rotated 180 degrees to match the physics -Z forward axis.
 - [x] Corrected visual wheel vertical placement for the model root's -0.05 m offset.
+- [x] Verified bridge V5 complete lower-roadway geometry: X=[-166,166] m, both ramp ends Y=0 m, center deck height≈16.15 m; all 896 triangles are included in the collision shape.
 - [x] Added per-vehicle front/rear anti-roll stiffness and force pairs to oppose body roll; automated force-direction checks added.
 - [x] Added collider surface-grip metadata for asphalt and terrain, combined with weather and driving-mode grip.
 - [x] Moved player region spawn height to 0.40 m to bring all four vehicle configurations into suspension-ray contact range.
 - [x] Uploaded the exact approved Modern_fountain.glb, bridge V5, circular park, lake-shore boardwalk, two mountain-rock GLBs and steering-wheel PNG to this branch.
 - [x] Added authored lake-shore, park and mountain-rock placements to the landmark manifest; LandmarkLoader now supports per-asset scale.
 - [x] Removed procedural fountain/shoreline stand-ins from the lake builder; shader water remains part of the hybrid lake.
-- [x] Replaced metro_center's V2 bridge instance with the reusable V5 scene; its collision is generated only from Lower_Roadway_Asphalt, never from the raised upper garden deck.
+- [x] Replaced metro_center's V2 bridge instance with the reusable V5 scene; its collision is generated only from Lower_Roadway_Asphalt, including both authored ground-level ramps and excluding the raised upper garden deck.
 - [ ] Re-run Godot 4.3 QA after the import/renderer cleanup; keep physical Android validation mandatory.
 - [ ] Tune bridge/park/shore placements visually on Android; verify vehicle spawn and road continuity across chunk boundaries.
 - [ ] Validate steering ergonomics, braking, drift, camera and FPS on the physical Android device.

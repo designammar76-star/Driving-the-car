@@ -225,27 +225,44 @@ func _ready() -> void:
 	ridge_parent.free()
 	loader_probe.free()
 
-	# 7. World scene must connect the streamer, landmark loader and live vehicle spawner.
+	# 7. Inspect the world scene wiring without instantiating its imported GLB
+	# meshes in the headless dummy renderer.
 	var world_scene := load("res://scenes/world/metropolis_world.tscn") as PackedScene
 	var scene_wiring_ok := false
 	if world_scene != null:
-		var world_root := world_scene.instantiate()
-		var streamer := world_root.get_node_or_null("WorldStreamer")
-		var landmark_loader := world_root.get_node_or_null("LandmarkLoader")
-		var vehicle_spawner := world_root.get_node_or_null("VehicleSpawner")
-		var player_vehicle := world_root.get_node_or_null("PlayerVehicle")
-		if streamer != null and landmark_loader != null and vehicle_spawner != null and player_vehicle != null:
-			var loader_path: NodePath = streamer.get("landmark_loader_path")
-			var spawner_vehicle: Object = vehicle_spawner.get("vehicle_body")
-			scene_wiring_ok = (
-				streamer.get_node_or_null(loader_path) == landmark_loader
-				and spawner_vehicle == player_vehicle
-			)
-		world_root.free()
+		var scene_state: SceneState = world_scene.get_state()
+		var node_indices: Dictionary = {}
+		for node_index in range(scene_state.get_node_count()):
+			node_indices[str(scene_state.get_node_path(node_index))] = node_index
+
+		var has_required_nodes := (
+			node_indices.has("WorldStreamer")
+			and node_indices.has("LandmarkLoader")
+			and node_indices.has("VehicleSpawner")
+			and node_indices.has("PlayerVehicle")
+		)
+		var streamer_refs_ok := false
+		var spawner_ref_ok := false
+		if has_required_nodes:
+			var streamer_index := int(node_indices["WorldStreamer"])
+			for property_index in range(scene_state.get_node_property_count(streamer_index)):
+				var property_name := str(scene_state.get_node_property_name(streamer_index, property_index))
+				var property_value: Variant = scene_state.get_node_property_value(streamer_index, property_index)
+				if property_name == "target_node":
+					streamer_refs_ok = str(property_value) == "../PlayerVehicle"
+				elif property_name == "landmark_loader_path":
+					streamer_refs_ok = streamer_refs_ok and str(property_value) == "../LandmarkLoader"
+
+			var spawner_index := int(node_indices["VehicleSpawner"])
+			for property_index in range(scene_state.get_node_property_count(spawner_index)):
+				if str(scene_state.get_node_property_name(spawner_index, property_index)) == "vehicle_body":
+					spawner_ref_ok = str(scene_state.get_node_property_value(spawner_index, property_index)) == "../PlayerVehicle"
+
+		scene_wiring_ok = has_required_nodes and streamer_refs_ok and spawner_ref_ok
 	if scene_wiring_ok:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: metropolis scene wiring for streaming/landmarks/vehicle spawner")
+		push_error("SMOKE FAIL: metropolis scene streamer/landmark/spawner references are inconsistent")
 		failed += 1
 
 	# 8. Day/night signal must exist and both imported translations must be loadable.
@@ -298,20 +315,53 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: bridge V5, lake shore, circular park or mountain rock asset is missing/unimportable")
 		failed += 1
 
-	# 13. Bridge V5 collision data must match only the authored lower roadway.
-	# The headless renderer does not instantiate the visual GLB; the GLB itself
-	# was separately verified as an importable PackedScene above.
+	# 13. Bridge V5 lower-deck collision must include both authored ground ramps.
+	# The road data is extracted from the exact GLB submesh; no upper garden mesh
+	# or elevated decorative deck is present in this collision surface.
 	var bridge_wrapper := load("res://scenes/world/landmarks/driveable_bridge_v5.tscn") as PackedScene
 	var bridge_collision_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/collision/futuristic_bridge_v5_roadway.json"))
 	var bridge_data_ok := false
 	if typeof(bridge_collision_data) == TYPE_DICTIONARY:
 		var bridge_data: Dictionary = bridge_collision_data
+		var bridge_vertices: Array = bridge_data.get("vertices", [])
+		var bridge_indices: Array = bridge_data.get("indices", [])
+		var bridge_min_x := 1.0e20
+		var bridge_max_x := -1.0e20
+		var bridge_min_y := 1.0e20
+		var bridge_max_y := -1.0e20
+		for vertex_value in bridge_vertices:
+			if typeof(vertex_value) != TYPE_ARRAY or vertex_value.size() < 3:
+				continue
+			var vertex_x := float(vertex_value[0])
+			var vertex_y := float(vertex_value[1])
+			bridge_min_x = minf(bridge_min_x, vertex_x)
+			bridge_max_x = maxf(bridge_max_x, vertex_x)
+			bridge_min_y = minf(bridge_min_y, vertex_y)
+			bridge_max_y = maxf(bridge_max_y, vertex_y)
+
+		var left_ramp_end_y := 1.0e20
+		var right_ramp_end_y := 1.0e20
+		for vertex_value in bridge_vertices:
+			var vertex_x := float(vertex_value[0])
+			var vertex_y := float(vertex_value[1])
+			if absf(vertex_x - bridge_min_x) <= 0.01:
+				left_ramp_end_y = minf(left_ramp_end_y, vertex_y)
+			if absf(vertex_x - bridge_max_x) <= 0.01:
+				right_ramp_end_y = minf(right_ramp_end_y, vertex_y)
+
 		bridge_data_ok = (
 			str(bridge_data.get("source", "")).trim_prefix("res://") == "assets/world/futuristic_bridge_v5_v2.glb"
 			and str(bridge_data.get("mesh", "")) == "Lower_Roadway_Asphalt"
-			and bridge_data.get("vertices", []).size() == 450
-			and bridge_data.get("indices", []).size() == 2688
+			and bridge_vertices.size() == 450
+			and bridge_indices.size() == 2688
+			and bridge_min_x <= -165.0
+			and bridge_max_x >= 165.0
+			and left_ramp_end_y <= 0.05
+			and right_ramp_end_y <= 0.05
+			and bridge_min_y <= 0.01
+			and bridge_max_y >= 15.0
 		)
+
 	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok
 	if bridge_runtime_ok:
 		var bridge_probe := bridge_wrapper.instantiate()
@@ -320,15 +370,6 @@ func _ready() -> void:
 		var collision_shape := bridge_probe.find_child("RoadwayCollisionShape", true, false) as CollisionShape3D
 		var collision_bodies := bridge_probe.find_children("*", "StaticBody3D", true, false)
 		var roadway_collision := collision_shape.shape as ConcavePolygonShape3D if collision_shape != null else null
-		print(
-			"BRIDGE QA DEBUG: state=%s body=%s shape=%s face_count=%d bodies=%d" % [
-				str(bridge_probe.call("get_collision_debug_state")),
-				str(collision_body != null),
-				str(roadway_collision != null),
-				roadway_collision.get_faces().size() if roadway_collision != null else -1,
-				collision_bodies.size()
-			]
-		)
 		bridge_runtime_ok = (
 			collision_body != null
 			and roadway_collision != null
@@ -340,7 +381,7 @@ func _ready() -> void:
 	if bridge_runtime_ok:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: bridge V5 roadway collision is missing or includes unintended deck collisions")
+		push_error("SMOKE FAIL: bridge V5 lower roadway/ramp collision is missing or malformed")
 		failed += 1
 
 	# 13. The driving HUD must expose the supplied steering-wheel texture.
