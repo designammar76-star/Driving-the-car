@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/ui/driving_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://src/ui/steering_wheel_control.gd" id="2_wheel"]
+[ext_resource type="Texture2D" path="res://assets/ui/steering_wheel_reference.png" id="3_wheel_texture"]
 
 [node name="DrivingHUD" type="Control"]
 layout_mode = 3
@@ -48,28 +50,20 @@ custom_minimum_size = Vector2(76, 48)
 layout_mode = 2
 text = "MENU"
 
-[node name="SteerZone" type="HBoxContainer" parent="."]
+[node name="SteeringWheel" type="TextureRect" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 180)
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 28.0
-offset_top = -126.0
-offset_right = 248.0
-offset_bottom = -28.0
-theme_override_constants/separation = 16
-
-[node name="BtnSteerLeft" type="Button" parent="SteerZone"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 96)
-layout_mode = 2
-text = "<"
-
-[node name="BtnSteerRight" type="Button" parent="SteerZone"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 96)
-layout_mode = 2
-text = ">"
+offset_left = 22.0
+offset_top = -204.0
+offset_right = 282.0
+offset_bottom = -24.0
+mouse_filter = 0
+texture = ExtResource("3_wheel_texture")
+script = ExtResource("2_wheel")
 
 [node name="Cluster" type="VBoxContainer" parent="."]
 layout_mode = 1
