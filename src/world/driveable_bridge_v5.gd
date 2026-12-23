@@ -22,6 +22,16 @@ func _ready() -> void:
 
 	_bridge_model.name = "FuturisticBridgeV5_Visual"
 	add_child(_bridge_model)
+
+	# Let the imported GLB enter the scene tree and register its mesh resources
+	# before asking Godot to derive a concave collision shape from the mesh.
+	var scene_tree := get_tree()
+	if scene_tree == null:
+		return
+	await scene_tree.process_frame
+	if not is_inside_tree() or not is_instance_valid(_bridge_model):
+		return
+
 	_collision_created = _create_roadway_collision()
 	if not _collision_created:
 		push_error("DriveableBridgeV5: named roadway mesh '%s' is missing or has no triangle mesh." % roadway_mesh_name)
@@ -30,6 +40,8 @@ func _ready() -> void:
 func _create_roadway_collision() -> bool:
 	var roadway := _bridge_model.find_child(roadway_mesh_name, true, false) as MeshInstance3D
 	if roadway == null or roadway.mesh == null:
+		return false
+	if roadway.mesh.get_surface_count() == 0:
 		return false
 
 	var collision_mesh := roadway.mesh.create_trimesh_shape()

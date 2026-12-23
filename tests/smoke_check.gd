@@ -226,6 +226,8 @@ func _ready() -> void:
 	if bridge_wrapper != null:
 		var bridge_probe := bridge_wrapper.instantiate()
 		add_child(bridge_probe)
+		# Bridge collision is intentionally built after the imported GLB registers.
+		await get_tree().process_frame
 		var roadway := bridge_probe.find_child("Lower_Roadway_Asphalt", true, false) as MeshInstance3D
 		var collision_body := bridge_probe.find_child("DriveableRoadwayCollision", true, false) as StaticBody3D
 		var collision_shape := bridge_probe.find_child("RoadwayCollisionShape", true, false) as CollisionShape3D
