@@ -105,7 +105,7 @@ func _ready() -> void:
 	if typeof(landmarks_value) == TYPE_DICTIONARY:
 		var landmarks_data: Dictionary = landmarks_value
 		var placements: Array = landmarks_data.get("placements", [])
-		if placements.size() != 6:
+		if placements.size() != 7:
 			landmarks_ok = false
 		for placement_value in placements:
 			if typeof(placement_value) != TYPE_DICTIONARY:
@@ -192,6 +192,21 @@ func _ready() -> void:
 		passed += 1
 	else:
 		push_error("SMOKE FAIL: V12 procedural environment resources missing")
+		failed += 1
+
+
+	# 11. The modern fountain scene and controller must be loadable.
+	var fountain_scene := load("res://scenes/world/landmarks/modern_fountain.tscn") as PackedScene
+	var fountain_controller: Script = load("res://src/world/modern_fountain_controller.gd")
+	var fountain_scene_ok := fountain_scene != null and fountain_controller != null
+	if fountain_scene_ok:
+		var fountain_probe := fountain_scene.instantiate()
+		fountain_scene_ok = fountain_probe is Node3D and fountain_probe.get_script() == fountain_controller
+		fountain_probe.free()
+	if fountain_scene_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: modern fountain scene/controller cannot load")
 		failed += 1
 
 	# 10. The approved world design must retain its exact area allocation.
