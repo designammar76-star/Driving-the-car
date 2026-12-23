@@ -12,13 +12,17 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_load_reference_texture()
 func _load_reference_texture() -> void:
-	var source_path := "res://assets/ui/steering_wheel_reference.jpg.b64"
+	var source_path := "res://assets/ui/steering_wheel_reference.json"
 	if not FileAccess.file_exists(source_path):
 		push_error("SteeringWheel: reference texture source is missing.")
 		return
-	var encoded := FileAccess.get_file_as_string(source_path).strip_edges()
+	var source_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(source_path))
+	if typeof(source_data) != TYPE_DICTIONARY:
+		push_error("SteeringWheel: reference texture JSON is invalid.")
+		return
+	var encoded := str(source_data.get("jpeg_base64", ""))
 	var image := Image.new()
-	if image.load_jpg_from_buffer(Marshalls.base64_to_raw(encoded)) != OK:
+	if encoded.is_empty() or image.load_jpg_from_buffer(Marshalls.base64_to_raw(encoded)) != OK:
 		push_error("SteeringWheel: failed to decode reference texture.")
 		return
 	for y in range(image.get_height()):
