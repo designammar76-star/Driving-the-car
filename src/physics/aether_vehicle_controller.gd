@@ -17,13 +17,17 @@ var _fuel_l: float = 62.0
 var _headlights_on: bool = false
 var _speed_kmh: float = 0.0
 var _surface_grip_mult: float = 1.0 # Updated by WeatherSystem in M6
+var _touch_steer_input: float = 0.0
 
 func _ready() -> void:
 	_load_spec()
 	apply_vehicle_configuration()
 	var _eb_r: Node = get_node_or_null("/root/EventBus")
-	if _eb_r != null and _eb_r.has_signal("vehicle_headlights_toggled"):
-		_eb_r.connect("vehicle_headlights_toggled", _on_headlights_toggled)
+	if _eb_r != null:
+		if _eb_r.has_signal("vehicle_headlights_toggled"):
+			_eb_r.connect("vehicle_headlights_toggled", _on_headlights_toggled)
+		if _eb_r.has_signal("touch_control_changed"):
+			_eb_r.connect("touch_control_changed", _on_touch_control_changed)
 
 
 func apply_vehicle_configuration() -> void:
@@ -71,7 +75,8 @@ func _physics_process(delta: float) -> void:
 
 	var throttle := Input.get_action_strength("throttle")
 	var brake := Input.get_action_strength("brake")
-	var steer_in := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
+	var keyboard_steer := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
+	var steer_in := combine_steering_input(keyboard_steer, _touch_steer_input)
 	var handbrake := Input.get_action_strength("handbrake") > 0.5
 
 	# Speed & forward axis (Godot vehicle forward is -Z)
@@ -81,7 +86,7 @@ func _physics_process(delta: float) -> void:
 
 	# Driving mode assists (SIMULATION / SPORT / ARCADE)
 	var mode := GameManager.active_driving_mode
-	var steer_rate := 5.5 if mode == "SIMULATION" else (7.0 if mode == "SPORT" else 9.0)
+	var steer_rate := get_mode_steer_rate(mode)
 	var max_steer_rad := deg_to_rad(float(spec.get("max_steer_deg", 32.0)))
 	# Speed-sensitive steering reduction for mobile stability
 	var speed_factor := clampf(1.0 - absf(_speed_kmh) / 260.0, 0.38, 1.0)
@@ -112,9 +117,8 @@ func _physics_process(delta: float) -> void:
 	var damping := float(spec.get("suspension_damping", 4600.0))
 	var lat_grip_base := float(spec.get("lateral_grip", 1.18)) * _surface_grip_mult
 	var lon_grip_base := float(spec.get("longitudinal_grip", 1.12)) * _surface_grip_mult
-	if mode == "ARCADE":
-		lat_grip_base *= 1.25
-		lon_grip_base *= 1.20
+	lat_grip_base *= get_mode_lateral_grip_multiplier(mode)
+	lon_grip_base *= get_mode_longitudinal_grip_multiplier(mode)
 
 	var exclude := [get_rid()]
 	var drive_input := throttle if _gear > 0 else (-brake if _gear < 0 else 0.0)
@@ -189,6 +193,39 @@ func _physics_process(delta: float) -> void:
 	var _eb_t: Node = get_node_or_null("/root/EventBus")
 	if _eb_t != null and _eb_t.has_signal("vehicle_telemetry_updated"):
 		_eb_t.emit_signal("vehicle_telemetry_updated", _speed_kmh, _rpm, float(spec.get("max_rpm", 7500.0)), _gear, fuel_ratio)
+
+func _on_touch_control_changed(control_name: String, value: float) -> void:
+	if control_name == "steering_axis":
+		_touch_steer_input = clampf(value, -1.0, 1.0)
+
+
+static func combine_steering_input(keyboard_input: float, touch_input: float) -> float:
+	return clampf(keyboard_input + touch_input, -1.0, 1.0)
+
+
+static func get_mode_steer_rate(mode: String) -> float:
+	match mode:
+		"SIMULATION": return 4.2
+		"SPORT": return 5.8
+		"ARCADE": return 7.4
+		_: return 5.8
+
+
+static func get_mode_lateral_grip_multiplier(mode: String) -> float:
+	match mode:
+		"SIMULATION": return 0.92
+		"SPORT": return 1.0
+		"ARCADE": return 1.25
+		_: return 1.0
+
+
+static func get_mode_longitudinal_grip_multiplier(mode: String) -> float:
+	match mode:
+		"SIMULATION": return 0.96
+		"SPORT": return 1.0
+		"ARCADE": return 1.20
+		_: return 1.0
+
 
 func _update_drivetrain(forward_speed: float, throttle: float, brake: float, delta: float) -> float:
 	_shift_cooldown = maxf(0.0, _shift_cooldown - delta)
