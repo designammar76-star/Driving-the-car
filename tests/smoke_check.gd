@@ -320,6 +320,15 @@ func _ready() -> void:
 		var collision_shape := bridge_probe.find_child("RoadwayCollisionShape", true, false) as CollisionShape3D
 		var collision_bodies := bridge_probe.find_children("*", "StaticBody3D", true, false)
 		var roadway_collision := collision_shape.shape as ConcavePolygonShape3D if collision_shape != null else null
+		print(
+			"BRIDGE QA DEBUG: state=%s body=%s shape=%s face_count=%d bodies=%d" % [
+				str(bridge_probe.call("get_collision_debug_state")),
+				str(collision_body != null),
+				str(roadway_collision != null),
+				roadway_collision.get_faces().size() if roadway_collision != null else -1,
+				collision_bodies.size()
+			]
+		)
 		bridge_runtime_ok = (
 			collision_body != null
 			and roadway_collision != null
