@@ -233,7 +233,8 @@ func _ready() -> void:
 		var scene_state: SceneState = world_scene.get_state()
 		var node_indices: Dictionary = {}
 		for node_index in range(scene_state.get_node_count()):
-			node_indices[str(scene_state.get_node_path(node_index))] = node_index
+			var normalized_path := str(scene_state.get_node_path(node_index)).trim_prefix("./")
+			node_indices[normalized_path] = node_index
 
 		var has_required_nodes := (
 			node_indices.has("WorldStreamer")
@@ -258,12 +259,6 @@ func _ready() -> void:
 				if str(scene_state.get_node_property_name(spawner_index, property_index)) == "vehicle_body":
 					spawner_ref_ok = str(scene_state.get_node_property_value(spawner_index, property_index)) == "../PlayerVehicle"
 
-		print("WORLD SCENE QA DEBUG: paths=%s nodes=%s streamer_refs=%s spawner_ref=%s" % [
-			str(node_indices.keys()),
-			str(has_required_nodes),
-			str(streamer_refs_ok),
-			str(spawner_ref_ok)
-		])
 		scene_wiring_ok = has_required_nodes and streamer_refs_ok and spawner_ref_ok
 	if scene_wiring_ok:
 		passed += 1
