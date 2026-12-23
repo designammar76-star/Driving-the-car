@@ -36,6 +36,23 @@ func _ready() -> void:
 	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/aether_gt_sedan.json"))
 	_check("vehicle_torque_curve", absf(veh_cls.sample_torque_nm(spec, 5000.0) - 480.0) < 0.5)
 
+	_check("steering_axis_clamped", absf(veh_cls.combine_steering_input(0.7, 0.8) - 1.0) < 0.001)
+	_check("steering_axis_combined", absf(veh_cls.combine_steering_input(-0.5, 0.2) + 0.3) < 0.001)
+	_check("driving_mode_steering_profiles", veh_cls.get_mode_steer_rate("SIMULATION") < veh_cls.get_mode_steer_rate("SPORT") and veh_cls.get_mode_steer_rate("SPORT") < veh_cls.get_mode_steer_rate("ARCADE"))
+	_check("driving_mode_grip_profiles", veh_cls.get_mode_lateral_grip_multiplier("SIMULATION") < veh_cls.get_mode_lateral_grip_multiplier("SPORT") and veh_cls.get_mode_lateral_grip_multiplier("SPORT") < veh_cls.get_mode_lateral_grip_multiplier("ARCADE"))
+	var steering_script: Script = load("res://src/ui/steering_wheel_control.gd")
+	_check("steering_wheel_script_exists", steering_script != null)
+	var wheel_texture: Texture2D = load("res://assets/ui/steering_wheel_reference.png") as Texture2D
+	_check("steering_wheel_reference_imported", wheel_texture != null)
+	var hud_scene := load("res://scenes/ui/driving_hud.tscn") as PackedScene
+	var wheel_scene_ok := false
+	if hud_scene != null:
+		var hud_probe := hud_scene.instantiate()
+		var wheel_probe := hud_probe.get_node_or_null("SteeringWheel") as TextureRect
+		wheel_scene_ok = wheel_probe != null and wheel_probe.texture != null and wheel_probe.get_script() == steering_script
+		hud_probe.free()
+	_check("steering_wheel_connected_to_hud", wheel_scene_ok)
+
 	var str_cls := preload("res://src/world/world_streamer.gd")
 	_check("world_streamer_cell_map", str_cls.world_to_cell(Vector3(260.0, 0.0, -240.0), 250.0) == Vector2i(1, -1))
 
