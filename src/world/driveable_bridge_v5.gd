@@ -57,7 +57,7 @@ func _create_roadway_collision() -> bool:
 
 	var vertices: Array = collision_data.get("vertices", [])
 	var indices: Array = collision_data.get("indices", [])
-	if vertices.is_empty() or indices.size() < 3 or indices.size() % 3 != 0:
+	if vertices.is_empty() or indices.size() < 3 or posmod(indices.size(), 3) != 0:
 		push_error("DriveableBridgeV5: collision triangle data is empty or malformed.")
 		return false
 
