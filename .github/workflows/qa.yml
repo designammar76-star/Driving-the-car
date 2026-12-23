@@ -1,0 +1,43 @@
+name: SPEED STORM Godot QA (no APK export)
+
+on:
+  push:
+    branches: [ feature/v12-complete-integration ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  godot-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit
+
+      - name: Run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . res://tests/test_runner.tscn
+
+      - name: Run world and UI smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . res://tests/smoke_check.tscn
