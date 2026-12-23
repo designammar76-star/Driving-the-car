@@ -385,6 +385,27 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: bridge V5 lower roadway/ramp collision is missing or malformed")
 		failed += 1
 
+	# 14. Steering sensitivity must be configurable and persisted from Settings.
+	var settings_scene := load("res://scenes/ui/settings_menu.tscn") as PackedScene
+	var settings_ok := false
+	if settings_scene != null:
+		var settings_probe := settings_scene.instantiate()
+		var sensitivity_slider := settings_probe.get_node_or_null("Margin/VBox/Grid/SteeringSensitivitySlider") as HSlider
+		var sensitivity_label := settings_probe.get_node_or_null("Margin/VBox/Grid/LblSteeringSensitivity") as Label
+		settings_ok = (
+			sensitivity_slider != null
+			and sensitivity_label != null
+			and absf(sensitivity_slider.min_value - 0.5) < 0.001
+			and absf(sensitivity_slider.max_value - 1.5) < 0.001
+			and absf(sensitivity_slider.step - 0.05) < 0.001
+		)
+		settings_probe.free()
+	if settings_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: steering sensitivity Settings slider or label is missing")
+		failed += 1
+
 	# 13. The driving HUD must expose the supplied steering-wheel texture.
 	var driving_hud := load("res://scenes/ui/driving_hud.tscn") as PackedScene
 	var steering_hud_ok := false

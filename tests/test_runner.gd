@@ -105,6 +105,16 @@ func _ready() -> void:
 	_check("surface_grip_clamped", absf(veh_cls.normalize_surface_grip(0.78) - 0.78) < 0.001 and is_equal_approx(veh_cls.normalize_surface_grip(2.0), 1.25))
 	_check("driving_mode_steering_profiles", veh_cls.get_mode_steer_rate("SIMULATION") < veh_cls.get_mode_steer_rate("SPORT") and veh_cls.get_mode_steer_rate("SPORT") < veh_cls.get_mode_steer_rate("ARCADE"))
 	_check("driving_mode_grip_profiles", veh_cls.get_mode_lateral_grip_multiplier("SIMULATION") < veh_cls.get_mode_lateral_grip_multiplier("SPORT") and veh_cls.get_mode_lateral_grip_multiplier("SPORT") < veh_cls.get_mode_lateral_grip_multiplier("ARCADE"))
+	var previous_active_mode := GameManager.active_driving_mode
+	var previous_saved_mode := str(SaveManager.get_setting("driving_mode", "SPORT"))
+	EventBus.driving_mode_changed.emit("ARCADE")
+	var driving_mode_persistence_ok := (
+		GameManager.active_driving_mode == "ARCADE"
+		and str(SaveManager.get_setting("driving_mode", "")) == "ARCADE"
+	)
+	_check("driving_mode_change_updates_live_state_and_save", driving_mode_persistence_ok)
+	EventBus.driving_mode_changed.emit(previous_active_mode)
+	SaveManager.set_setting("driving_mode", previous_saved_mode)
 
 	var camera_script: Script = load("res://src/physics/vehicle_camera_rig.gd")
 	var expected_camera_alpha := 1.0 - exp(-1.0)
