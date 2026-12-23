@@ -8,9 +8,9 @@
   "track_width_m": 1.84,
   "suspension_rest_m": 0.36,
   "suspension_stiffness": 46000.0,
-  "suspension_damping": 5800.0,,
+  "suspension_damping": 5800.0,
   "front_anti_roll_stiffness_n_m": 11500,
-  "rear_anti_roll_stiffness_n_m": 8500
+  "rear_anti_roll_stiffness_n_m": 8500,
   "max_steer_deg": 30.0,
   "final_drive": 3.55,
   "reverse_ratio": -3.1,
