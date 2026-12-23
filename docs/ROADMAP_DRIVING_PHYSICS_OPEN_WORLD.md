@@ -52,7 +52,7 @@
 ### D5. Driving HUD and accessibility
 - [x] HUD exposes speed, gear, RPM, fuel and active driving mode; landscape ergonomics and RTL/LTR validation remain pending.
 - [ ] Make touch targets large enough for landscape mobile use and avoid covering the road view.
-- [ ] Add optional sensitivity/dead-zone settings for steering.
+- [x] Read the saved steering sensitivity setting and apply a configurable dead zone with rescaled proportional steering. A user-facing settings control remains pending.
 - [ ] Verify Arabic RTL and English LTR layout behavior.
 
 ## Connected open world — after core driving validation
@@ -89,6 +89,7 @@
 
 - [x] Inspected the existing vehicle controller, camera rig, driving HUD, world streamer, landmark loader, chunk manifest and relevant chunk scenes.
 - [x] Replaced arrow steering with the reference-based analog wheel; connected its axis to the live vehicle while preserving keyboard input.
+- [x] Wired the saved steering-sensitivity setting into the touch wheel and added a small configurable dead zone with full-range rescaling.
 - [x] Added steering-axis and mode-profile unit checks; direct PNG asset replaced the previous Base64/JPEG decoding path that failed in Actions.
 - [x] Added combined tire friction-ellipse limiting, actual driven-wheel count torque distribution, and corrected front/rear brake force split.
 - [x] Added numeric unit checks for tire friction ellipse saturation and zero normal load.
@@ -104,7 +105,7 @@
 - [x] Added authored lake-shore, park and mountain-rock placements to the landmark manifest; LandmarkLoader now supports per-asset scale.
 - [x] Removed procedural fountain/shoreline stand-ins from the lake builder; shader water remains part of the hybrid lake.
 - [x] Replaced metro_center's V2 bridge instance with the reusable V5 scene; its collision is generated only from Lower_Roadway_Asphalt, including both authored ground-level ramps and excluding the raised upper garden deck.
-- [ ] Re-run Godot 4.3 QA after the import/renderer cleanup; keep physical Android validation mandatory.
+- [x] Godot 4.3 QA passed on commit 5e4686a: 34 unit tests and 16 smoke tests, 0 failed. The headless renderer still emits one non-fatal mesh-null message and the importer reports one non-finite LOD face; physical Android validation remains mandatory.
 - [ ] Tune bridge/park/shore placements visually on Android; verify vehicle spawn and road continuity across chunk boundaries.
 - [ ] Validate steering ergonomics, braking, drift, camera and FPS on the physical Android device.
 - [ ] Select and integrate a second distinct driveable bridge asset; do not treat the previous faulty V2 bridge as a completed second bridge.

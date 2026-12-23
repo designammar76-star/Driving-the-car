@@ -81,6 +81,16 @@ func _ready() -> void:
 	_check("camera_lookahead_clamped", absf(camera_script.get_lookahead_distance(120.0, 0.12, 8.0) - 8.0) < 0.001)
 	var steering_script: Script = load("res://src/ui/steering_wheel_control.gd")
 	_check("steering_wheel_script_exists", steering_script != null)
+	_check("steering_sensitivity_clamped",
+		is_equal_approx(steering_script.normalize_sensitivity(0.2), 0.5)
+		and is_equal_approx(steering_script.normalize_sensitivity(1.0), 1.0)
+		and is_equal_approx(steering_script.normalize_sensitivity(1.9), 1.5)
+	)
+	_check("steering_dead_zone_suppresses_drift", is_zero_approx(steering_script.apply_dead_zone(0.02, 0.04)))
+	_check("steering_dead_zone_rescales_axis",
+		absf(steering_script.apply_dead_zone(0.52, 0.04) - 0.5) < 0.001
+		and absf(steering_script.apply_dead_zone(-0.52, 0.04) + 0.5) < 0.001
+	)
 	var wheel_texture: Texture2D = load("res://assets/ui/steering_wheel_reference.png") as Texture2D
 	_check("steering_wheel_reference_imported", wheel_texture != null)
 	var hud_scene := load("res://scenes/ui/driving_hud.tscn") as PackedScene
