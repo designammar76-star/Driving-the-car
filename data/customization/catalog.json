@@ -2,11 +2,11 @@
   "vehicles": [
     {
       "id": "aether_starter_sedan",
-      "name": "AETHER GT",
-      "category": "sports_car",
+      "name": "SPEED STORM Hypercar",
+      "category": "hypercar",
       "price": 15000,
       "power_hp": 380,
-      "model": "res://assets/vehicles/aether_gt_sedan.glb"
+      "model": "res://assets/vehicles/futuristic_hypercar_v2.glb"
     },
     {
       "id": "apex_coupe_r",

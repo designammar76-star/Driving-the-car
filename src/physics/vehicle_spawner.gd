@@ -5,7 +5,7 @@ extends Node
 
 const SPEC_MAP: Dictionary = {
 	"aether_starter_sedan": {
-		"model": "res://assets/vehicles/aether_gt_sedan.glb",
+		"model": "res://assets/vehicles/futuristic_hypercar_v2.glb",
 		"spec": "res://data/vehicles/aether_gt_sedan.json"
 	},
 	"dune_titan_4x4": {
@@ -63,3 +63,6 @@ func _ready() -> void:
 	vehicle_body.spec_path = spec_path
 	vehicle_body._load_spec()
 	vehicle_body.apply_vehicle_configuration()
+	var damage_system := vehicle_body.get_node_or_null("ImpactDamageSystem")
+	if damage_system != null and damage_system.has_method("set_visual_root"):
+		damage_system.call("set_visual_root", instance)
