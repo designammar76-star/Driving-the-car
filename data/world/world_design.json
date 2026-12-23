@@ -11,23 +11,44 @@
   "zones": [
     {
       "id": "urban",
-      "visual_requirements": ["varied futuristic towers", "multi-level streets", "public plazas", "modern facilities"],
+      "visual_requirements": [
+        "varied futuristic towers",
+        "multi-level streets",
+        "public plazas",
+        "modern facilities"
+      ],
       "target_area_share_percent": 30
     },
     {
       "id": "nature",
-      "visual_requirements": ["irregular natural hybrid lake", "dancing fountain", "forests and gardens", "future bridge", "waterfront promenades"],
+      "visual_requirements": [
+        "irregular natural hybrid lake",
+        "dancing fountain",
+        "forests and gardens",
+        "future bridge",
+        "waterfront promenades"
+      ],
       "target_area_share_percent": 55
     },
     {
       "id": "rural_mountain",
-      "visual_requirements": ["winding mountain roads", "natural ridgelines", "rock formations", "waterfall", "rural scenery"],
+      "visual_requirements": [
+        "winding mountain roads",
+        "natural ridgelines",
+        "rock formations",
+        "waterfall",
+        "rural scenery"
+      ],
       "target_area_share_percent": 15
     }
   ],
   "road_network": {
     "primary": "continuous_circular_loop",
-    "secondary": ["urban_connectors", "nature_zone_access_roads", "winding_mountain_passes"],
+    "secondary": [
+      "urban_connectors",
+      "nature_zone_access_roads",
+      "winding_mountain_passes"
+    ],
     "requirement": "all_three_zones_must_be_reachable_by_driving_without_scene_teleportation"
   },
   "bridge": {
@@ -48,7 +69,7 @@
   },
   "implemented_world_features": {
     "lake": "procedural_irregular_mesh_with_animated_shader",
-    "fountain": "procedural_base_with_jet_and_mist_particles",
+    "fountain": "Asset-backed modern_fountain.glb scene with animated water jets and mist; the V12 procedural fountain remains as a temporary fallback until the verified GLB is tracked in the repository.",
     "mountain_pass": "procedural_heightfield_with_static_collision_and_curved_road",
     "mountain_ridge": "procedural_ridge_with_waterfall_shader_and_spray",
     "country_hills": "rolling_terrain_with_curved_road"
@@ -58,7 +79,12 @@
     "platform": "Android ARM64",
     "chunk_size_m": 250,
     "streaming": "distance_based_chunk_loading",
-    "required_techniques": ["LOD", "spatial_chunking", "MultiMesh_for_repeated_vegetation", "mobile_material_budgets"]
+    "required_techniques": [
+      "LOD",
+      "spatial_chunking",
+      "MultiMesh_for_repeated_vegetation",
+      "mobile_material_budgets"
+    ]
   },
   "area_distribution_status": "design_target_not_yet_measured_against_final_mesh_coverage"
 }
