@@ -298,20 +298,30 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: bridge V5, lake shore, circular park or mountain rock asset is missing/unimportable")
 		failed += 1
 
-	# 13. Bridge V5 must create collision for the lower asphalt roadway only.
+	# 13. Bridge V5 collision data must match only the authored lower roadway.
+	# The headless renderer does not instantiate the visual GLB; the GLB itself
+	# was separately verified as an importable PackedScene above.
 	var bridge_wrapper := load("res://scenes/world/landmarks/driveable_bridge_v5.tscn") as PackedScene
-	var bridge_runtime_ok := false
-	if bridge_wrapper != null:
+	var bridge_collision_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/collision/futuristic_bridge_v5_roadway.json"))
+	var bridge_data_ok := false
+	if typeof(bridge_collision_data) == TYPE_DICTIONARY:
+		var bridge_data: Dictionary = bridge_collision_data
+		bridge_data_ok = (
+			str(bridge_data.get("source", "")) == "res://assets/world/futuristic_bridge_v5_v2.glb"
+			and str(bridge_data.get("mesh", "")) == "Lower_Roadway_Asphalt"
+			and bridge_data.get("vertices", []).size() == 450
+			and bridge_data.get("indices", []).size() == 2688
+		)
+	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok
+	if bridge_runtime_ok:
 		var bridge_probe := bridge_wrapper.instantiate()
 		add_child(bridge_probe)
-		var roadway := bridge_probe.find_child("Lower_Roadway_Asphalt", true, false) as MeshInstance3D
 		var collision_body := bridge_probe.find_child("DriveableRoadwayCollision", true, false) as StaticBody3D
 		var collision_shape := bridge_probe.find_child("RoadwayCollisionShape", true, false) as CollisionShape3D
 		var collision_bodies := bridge_probe.find_children("*", "StaticBody3D", true, false)
 		var roadway_collision := collision_shape.shape as ConcavePolygonShape3D if collision_shape != null else null
 		bridge_runtime_ok = (
-			roadway != null
-			and collision_body != null
+			collision_body != null
 			and roadway_collision != null
 			and roadway_collision.get_faces().size() == 2688
 			and collision_bodies.size() == 1

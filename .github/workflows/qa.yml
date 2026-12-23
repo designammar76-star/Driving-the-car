@@ -28,7 +28,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          : "${RUNNER_TEMP:?RUNNER_TEMP is not set}"
+          BACKUP="$RUNNER_TEMP/project.godot.before-import"
+          cp project.godot "$BACKUP"
+          restore_project_settings() {
+            cp "$BACKUP" project.godot
+          }
+          trap restore_project_settings EXIT
+
+          # CSV translations generate .translation resources during the first
+          # editor import. Temporarily remove their references so a clean CI
+          # checkout does not log false missing-resource errors before import.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("project.godot")
+          text = path.read_text(encoding="utf-8")
+          lines = text.splitlines()
+          matches = [i for i, line in enumerate(lines) if line.strip().startswith("locale/translations=")]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one locale/translations setting, found {len(matches)}")
+          lines[matches[0]] = "locale/translations=PackedStringArray()"
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
           godot --headless --editor --path . --import --quit
+          restore_project_settings
+          trap - EXIT
+          test -s data/localization/translations.en.translation
+          test -s data/localization/translations.ar.translation
+          godot --headless --editor --path . --quit
 
       - name: Run unit tests
         shell: bash
