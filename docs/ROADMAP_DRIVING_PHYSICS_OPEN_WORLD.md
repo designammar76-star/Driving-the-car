@@ -1,0 +1,98 @@
+# SPEED STORM — Driving, Physics & Open-World Development Plan
+
+> Living project plan. Update the status checkboxes and evidence whenever work is merged or verified. Do not silently skip a milestone or mark a feature complete because its files merely exist.
+
+## Project baseline
+
+- Engine: Godot 4.3.0; Android ARM64; Mobile renderer / Vulkan.
+- Target: stable mobile driving, 30 FPS baseline with 60 FPS target where device budget permits.
+- World identity: realistic-future; connected and continuously driveable.
+- World composition: 70% greenery, forests, gardens and water; 30% futuristic towers and facilities.
+- World structure: urban core, nature/lake/forest region, rural mountain region. No desert biome.
+- Road network: connected circular arterial plus branches, urban and rural roads.
+- Bridges: two driveable bridges. The primary long bridge must have ground-connected approach/departure ramps; collision and deck continuity must be tested.
+- Lake: hybrid implementation (real environment assets + reusable TSCN + water/reflection GDSHADER); fountain is a separate asset-backed landmark; mountain region includes a waterfall.
+- Asset policy: GLB for realistic authored models; TSCN for reusable assembled scenes; GD for behavior, interaction and streaming; GDSHADER for water/reflections and visual effects; PNG/EXR for texture and data maps. Do not replace intended realistic assets with primitive block-built substitutes.
+
+## Driving experience — active priority
+
+### D1. Mobile steering and controls
+- [ ] Replace the temporary left/right arrow steering buttons with a touch-operated steering wheel based on the supplied futuristic black wheel reference (cyan controls, blue/purple rim lighting).
+- [ ] Steering wheel must support drag input, proportional steering, return-to-center, and release/cancel handling.
+- [ ] Keep throttle, service brake and handbrake as independent hold controls with reliable press/release behavior.
+- [ ] Prevent stuck inputs when touch is interrupted, focus is lost, or the HUD is hidden.
+- [ ] Keep camera, lights and pause controls reachable without overlapping the driving controls.
+- [ ] Preserve keyboard input for desktop/headless QA.
+
+### D2. Driving modes
+- [ ] SIMULATION: least steering/grip assistance, predictable weight transfer, stronger consequences for loss of grip.
+- [ ] SPORT: balanced response, progressive steering and moderate stability assistance.
+- [ ] ARCADE: forgiving steering, stronger grip/stability assistance and accessible recovery.
+- [ ] Ensure the selected mode is loaded from SaveManager and visibly reflected in the HUD.
+- [ ] Verify that mode changes affect the live vehicle, not just the label.
+
+### D3. Vehicle dynamics and tire model
+- [x] Existing baseline: RigidBody3D vehicle with four raycast suspension points, configurable vehicle specs, torque curve, automatic gears, basic tire forces, braking and handbrake.
+- [ ] Validate wheel positions, wheel radius, wheelbase, track width, mass and center of mass against each supported GLB vehicle.
+- [ ] Improve suspension response: per-wheel spring/damper tuning, travel limits, anti-roll behavior and stable contact on uneven terrain.
+- [ ] Improve tire forces using longitudinal/lateral slip and a friction-circle limit; avoid forces exceeding available normal load × surface grip.
+- [ ] Add controlled traction control and ABS behavior; tune assists by driving mode.
+- [ ] Tune RWD/AWD/FWD distribution from vehicle specifications; do not assume every car is RWD.
+- [ ] Add surface grip integration for dry asphalt, wet asphalt, dirt and other authored road surfaces.
+- [ ] Validate acceleration, braking distance, cornering, drift initiation, counter-steer and recovery.
+- [ ] Keep physics at 60 Hz and profile CPU cost on the target Android device.
+
+### D4. Camera, feedback and vehicle response
+- [ ] Improve chase-camera follow using velocity-aware smoothing, damping and look-ahead.
+- [ ] Add restrained speed-reactive FOV and road-impact feedback without camera jitter.
+- [ ] Validate hood and cockpit camera placement against the actual vehicle model.
+- [ ] Connect engine, tire, braking, collision and surface audio to measured vehicle state.
+- [ ] Validate impact damage and recovery behavior without destabilizing the rigid body.
+
+### D5. Driving HUD and accessibility
+- [ ] Show speed, gear, RPM, fuel and active driving mode clearly.
+- [ ] Make touch targets large enough for landscape mobile use and avoid covering the road view.
+- [ ] Add optional sensitivity/dead-zone settings for steering.
+- [ ] Verify Arabic RTL and English LTR layout behavior.
+
+## Connected open world — after core driving validation
+
+### W1. Streaming and world connectivity
+- [x] Existing baseline: WorldStreamer, LandmarkLoader, region/chunk manifests and multiple world-area scenes are present in the repository.
+- [ ] Verify seamless driveable transitions between urban, nature and rural mountain areas.
+- [ ] Validate spawn positions, chunk activation/deactivation, delayed asset loading and landmark lifecycle.
+- [ ] Add distance-based LOD and memory budgets; prevent visible pop-in and physics gaps.
+- [ ] Profile draw calls, CPU/GPU time, memory and frame pacing on Android.
+
+### W2. Roads, bridges and collisions
+- [ ] Build a continuous connected road network with urban and rural branches.
+- [ ] Integrate exactly two realistic bridge assets; retain the agreed long bridge with approach and exit ramps.
+- [ ] Ensure bridge decks, ramps, road surfaces and collision meshes are continuous and driveable.
+- [ ] Test high-speed crossings, edge transitions, suspension travel and camera clearance.
+
+### W3. Nature, lake and landmarks
+- [ ] Keep the lake hybrid: authored shoreline/environment assets plus shader-driven water and reflections.
+- [ ] Integrate the approved Modern_fountain.glb as a separate asset-backed landmark; verify the exact GLB loads in Godot and in the Android package.
+- [ ] Integrate realistic vegetation, forest/garden assets and the waterfall/mountain assets.
+- [ ] Keep the 70/30 green-water to futuristic-urban area allocation.
+
+## Quality gates — mandatory
+
+1. Inspect the current branch and existing diffs before editing; never overwrite unrelated local work.
+2. Make focused changes on a feature branch and submit them through a pull request. Do not push unreviewed work directly to main.
+3. Before merge: validate changed GDScript syntax/imports, run unit tests, smoke tests and targeted driving checks; inspect the complete diff.
+4. Build Android ARM64 only after code and asset checks pass.
+5. On a physical Android device, test touch steering, all pedals, mode differences, camera, braking, collision, bridge crossing and frame pacing.
+6. Record device, build/commit, test conditions, observed FPS and defects. A CI pass proves build/test checks only; it does not prove realistic handling or successful physical-device play.
+
+## Current execution record
+
+- [x] Existing vehicle controller and camera rig inspected on the current main branch.
+- [x] Existing driving HUD inspected; it currently uses separate left/right steering buttons and hold buttons for throttle/brake/handbrake.
+- [ ] Implement the reference-based touch steering wheel and connect its analog axis to the live vehicle.
+- [ ] Add focused automated checks for steering input, release-to-center and mode-dependent behavior.
+- [ ] Continue with measured tire/suspension improvements after the touch-control integration is validated.
+
+## Change log
+
+- 2026-12-24: Created this living plan from the established SPEED STORM design and the current repository inspection. Initial driving implementation starts with the touch steering wheel and live steering-axis integration.
