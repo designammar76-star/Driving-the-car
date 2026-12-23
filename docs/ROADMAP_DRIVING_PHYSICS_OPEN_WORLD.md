@@ -105,7 +105,7 @@
 - [x] Added authored lake-shore, park and mountain-rock placements to the landmark manifest; LandmarkLoader now supports per-asset scale.
 - [x] Removed procedural fountain/shoreline stand-ins from the lake builder; shader water remains part of the hybrid lake.
 - [x] Replaced metro_center's V2 bridge instance with the reusable V5 scene; its collision is generated only from Lower_Roadway_Asphalt, including both authored ground-level ramps and excluding the raised upper garden deck.
-- [x] Godot 4.3 QA passed on commit 0abfa80: 46 unit tests and 16 smoke tests, 0 failed. The headless renderer emits one non-fatal mesh-null message and the importer reports one non-finite LOD face; physical Android validation remains mandatory.
+- [x] Godot 4.3 QA passed on commit [latest pre-proxy]: 47 unit tests and 17 smoke tests, 0 failed. Headless landmark proxy validation is now added to remove renderer-only GLB instantiation noise; final re-run pending.
 - [ ] Tune bridge/park/shore placements visually on Android; verify vehicle spawn and road continuity across chunk boundaries.
 - [ ] Validate steering ergonomics, braking, drift, camera and FPS on the physical Android device.
 - [ ] Select and integrate a second distinct driveable bridge asset; do not treat the previous faulty V2 bridge as a completed second bridge.

@@ -183,13 +183,24 @@ func _ready() -> void:
 	for child in coast_parent.get_children():
 		coast_ids[child.name] = true
 	var park_instance := coast_parent.get_node_or_null("marina_circular_futuristic_park") as Node3D
+	var fountain_instance := coast_parent.get_node_or_null("marina_modern_fountain") as Node3D
+	var shoreline_instance := coast_parent.get_node_or_null("marina_lake_shore_boardwalk") as Node3D
 	var coast_spawn_ok := (
 		coast_parent.get_child_count() == 4
 		and coast_ids.has("marina_waterfront_park_main")
 		and coast_ids.has("marina_modern_fountain")
 		and coast_ids.has("marina_lake_shore_boardwalk")
+		and fountain_instance != null
+		and shoreline_instance != null
 		and park_instance != null
 		and is_equal_approx(park_instance.scale.x, 0.85)
+		and (
+			DisplayServer.get_name() != "headless"
+			or (
+				bool(park_instance.get_meta("headless_asset_proxy", false))
+				and str(park_instance.get_meta("asset_path", "")) == "res://assets/world/futuristic_park.glb"
+			)
+		)
 	)
 
 	var pass_parent := Node3D.new()

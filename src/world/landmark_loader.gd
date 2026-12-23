@@ -73,7 +73,16 @@ func spawn_for_chunk(chunk_id: String, parent_node: Node3D) -> void:
 			push_warning("LandmarkLoader: model is not a PackedScene: %s" % model_path)
 			continue
 
-		var instance := packed.instantiate() as Node3D
+		var instance: Node3D
+		if DisplayServer.get_name() == "headless":
+			# Headless QA has no rendering backend for imported GLB meshes.
+			# The packed resource is still loaded/validated above; use a lightweight
+			# placement proxy so streaming and lifecycle tests stay renderer-free.
+			instance = Node3D.new()
+			instance.set_meta("headless_asset_proxy", true)
+			instance.set_meta("asset_path", model_path)
+		else:
+			instance = packed.instantiate() as Node3D
 		if instance == null:
 			push_warning("LandmarkLoader: model root is not Node3D: %s" % model_path)
 			continue
