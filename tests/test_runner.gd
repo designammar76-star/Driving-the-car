@@ -97,7 +97,7 @@ func _ready() -> void:
 		and veh_cls.calculate_abs_scale(-0.4, 25.0, "SPORT") < veh_cls.calculate_abs_scale(-0.4, 25.0, "SIMULATION")
 	)
 	_check("wheel_brake_torque_does_not_reverse_wheel",
-		is_zero_approx(veh_cls.integrate_wheel_angular_velocity(1.0, 0.0, 1000.0, 0.0, 1.5, 0.1))
+		is_zero_approx(veh_cls.integrate_wheel_angular_velocity(1.0, 0.0, 1000.0, 0.0, 0.34, 1.5, 0.1))
 	)
 	_check("front_anti_roll_force_sign", absf(veh_cls.calculate_anti_roll_force(0.8, 0.2, 0.42, 10000.0) - 2520.0) < 0.1)
 	_check("rear_anti_roll_force_symmetry", absf(veh_cls.calculate_anti_roll_force(0.2, 0.8, 0.42, 10000.0) + 2520.0) < 0.1)

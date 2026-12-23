@@ -9,6 +9,8 @@
   "suspension_rest_m": 0.32,
   "suspension_stiffness": 54000.0,
   "suspension_damping": 6500.0,
+  "wheel_inertia_kg_m2": 1.25,
+  "longitudinal_stiffness": 3.7,
   "front_anti_roll_stiffness_n_m": 11000,
   "rear_anti_roll_stiffness_n_m": 8000,
   "max_steer_deg": 28.0,

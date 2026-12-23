@@ -177,6 +177,7 @@ func _physics_process(delta: float) -> void:
 				wheel_drive_torque,
 				wheel_brake_torque,
 				0.0,
+				radius,
 				wheel_inertia,
 				delta
 			)
@@ -231,6 +232,7 @@ func _physics_process(delta: float) -> void:
 			wheel_drive_torque,
 			wheel_brake_torque,
 			0.0,
+			radius,
 			wheel_inertia,
 			delta
 		)
@@ -245,6 +247,7 @@ func _physics_process(delta: float) -> void:
 			effective_drive_torque,
 			wheel_brake_torque,
 			0.0,
+			radius,
 			wheel_inertia,
 			delta
 		)
@@ -259,6 +262,7 @@ func _physics_process(delta: float) -> void:
 			effective_drive_torque,
 			effective_brake_torque,
 			0.0,
+			radius,
 			wheel_inertia,
 			delta
 		)
@@ -288,6 +292,7 @@ func _physics_process(delta: float) -> void:
 			effective_drive_torque,
 			effective_brake_torque,
 			tire_forces.y,
+			radius,
 			wheel_inertia,
 			delta
 		)
@@ -394,6 +399,7 @@ static func integrate_wheel_angular_velocity(
 	drive_torque: float,
 	brake_torque: float,
 	longitudinal_tire_force: float,
+	wheel_radius: float,
 	wheel_inertia: float,
 	delta: float
 ) -> float:
@@ -404,13 +410,15 @@ static func integrate_wheel_angular_velocity(
 	var net_torque := (
 		drive_torque
 		- resistance_direction * maxf(brake_torque, 0.0)
-		- longitudinal_tire_force * 0.34
+		- longitudinal_tire_force * maxf(wheel_radius, 0.01)
 	)
 	var next_speed := current_speed + (net_torque / inertia) * maxf(delta, 0.0)
 	if (
-		not is_zero_approx(current_speed)
-		and signf(next_speed) != signf(current_speed)
-		and brake_torque > absf(drive_torque)
+		brake_torque >= absf(drive_torque)
+		and (
+			is_zero_approx(current_speed)
+			or signf(next_speed) != signf(current_speed)
+		)
 	):
 		next_speed = 0.0
 	return clampf(next_speed, -1800.0, 1800.0)
