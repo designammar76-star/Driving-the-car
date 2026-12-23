@@ -43,6 +43,12 @@ func _ready() -> void:
 	_check("tire_zero_normal_load", veh_cls.limit_combined_tire_forces(500.0, 500.0, 0.0, 1.0, 1.0) == Vector2.ZERO)
 	_check("driving_mode_steering_profiles", veh_cls.get_mode_steer_rate("SIMULATION") < veh_cls.get_mode_steer_rate("SPORT") and veh_cls.get_mode_steer_rate("SPORT") < veh_cls.get_mode_steer_rate("ARCADE"))
 	_check("driving_mode_grip_profiles", veh_cls.get_mode_lateral_grip_multiplier("SIMULATION") < veh_cls.get_mode_lateral_grip_multiplier("SPORT") and veh_cls.get_mode_lateral_grip_multiplier("SPORT") < veh_cls.get_mode_lateral_grip_multiplier("ARCADE"))
+
+	var camera_script: Script = load("res://src/physics/vehicle_camera_rig.gd")
+	var expected_camera_alpha := 1.0 - exp(-1.0)
+	_check("camera_frame_rate_independent_smoothing", absf(camera_script.get_smoothing_alpha(10.0, 0.1) - expected_camera_alpha) < 0.001)
+	_check("camera_velocity_lookahead", absf(camera_script.get_lookahead_distance(50.0, 0.12, 8.0) - 6.0) < 0.001)
+	_check("camera_lookahead_clamped", absf(camera_script.get_lookahead_distance(120.0, 0.12, 8.0) - 8.0) < 0.001)
 	var steering_script: Script = load("res://src/ui/steering_wheel_control.gd")
 	_check("steering_wheel_script_exists", steering_script != null)
 	var wheel_texture: Texture2D = load("res://assets/ui/steering_wheel_reference.png") as Texture2D
