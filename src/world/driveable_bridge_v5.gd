@@ -57,7 +57,7 @@ func _create_roadway_collision() -> bool:
 	if (
 		int(collision_data.get("version", 0)) != 1
 		or str(collision_data.get("mesh", "")) != roadway_mesh_name
-		or str(collision_data.get("source", "")) != model_path
+		or str(collision_data.get("source", "")).trim_prefix("res://") != model_path.trim_prefix("res://")
 	):
 		_collision_debug_state = "collision_source_or_mesh_mismatch"
 		push_error("DriveableBridgeV5: collision data does not match the approved roadway mesh/source.")

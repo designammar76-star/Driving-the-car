@@ -307,7 +307,7 @@ func _ready() -> void:
 	if typeof(bridge_collision_data) == TYPE_DICTIONARY:
 		var bridge_data: Dictionary = bridge_collision_data
 		bridge_data_ok = (
-			str(bridge_data.get("source", "")) == "res://assets/world/futuristic_bridge_v5_v2.glb"
+			str(bridge_data.get("source", "")).trim_prefix("res://") == "assets/world/futuristic_bridge_v5_v2.glb"
 			and str(bridge_data.get("mesh", "")) == "Lower_Roadway_Asphalt"
 			and bridge_data.get("vertices", []).size() == 450
 			and bridge_data.get("indices", []).size() == 2688
