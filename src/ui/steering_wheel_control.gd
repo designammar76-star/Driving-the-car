@@ -97,11 +97,10 @@ func _update_wheel_visual() -> void:
 
 
 func _publish_steering() -> void:
-	# A control can receive PREDELETE while a headless test frees an instance
-	# that was never added to the active tree. Avoid absolute-path lookup then.
-	var scene_tree := get_tree()
-	if scene_tree == null:
+	# PREDELETE can be delivered after the control has left the SceneTree.
+	# Check membership before get_tree(), which asserts for detached nodes.
+	if not is_inside_tree():
 		return
-	var event_bus := scene_tree.root.get_node_or_null("EventBus")
+	var event_bus := get_tree().root.get_node_or_null("EventBus")
 	if event_bus != null and event_bus.has_signal("touch_control_changed"):
 		event_bus.emit_signal("touch_control_changed", "steering_axis", _steer_axis)

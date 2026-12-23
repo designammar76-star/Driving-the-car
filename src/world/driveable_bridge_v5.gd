@@ -4,6 +4,7 @@ extends Node3D
 
 @export var model_path: String = "res://assets/world/futuristic_bridge_v5_v2.glb"
 @export var roadway_mesh_name: String = "Lower_Roadway_Asphalt"
+@export var collision_data_path: String = "res://assets/collision/futuristic_bridge_v5_roadway.json"
 
 var _bridge_model: Node3D
 var _collision_created: bool = false
@@ -23,33 +24,60 @@ func _ready() -> void:
 	_bridge_model.name = "FuturisticBridgeV5_Visual"
 	add_child(_bridge_model)
 
-	# Let the imported GLB enter the scene tree and register its mesh resources
-	# before asking Godot to derive a concave collision shape from the mesh.
-	var scene_tree := get_tree()
-	if scene_tree == null:
-		return
-	await scene_tree.process_frame
-	if not is_inside_tree() or not is_instance_valid(_bridge_model):
-		return
-
 	_collision_created = _create_roadway_collision()
 	if not _collision_created:
 		push_error("DriveableBridgeV5: named roadway mesh '%s' is missing or has no triangle mesh." % roadway_mesh_name)
 
 
 func _create_roadway_collision() -> bool:
+	# Verify the visual source node is present, but do not query RenderingServer
+	# mesh APIs here. Headless renderer builds do not always register imported
+	# GLB mesh RIDs, while the authored triangle data is renderer-independent.
 	var roadway := _bridge_model.find_child(roadway_mesh_name, true, false) as MeshInstance3D
-	if roadway == null or roadway.mesh == null:
-		return false
-	if roadway.mesh.get_surface_count() == 0:
+	if roadway == null:
 		return false
 
-	var collision_mesh := roadway.mesh.create_trimesh_shape()
-	if collision_mesh == null:
+	if not FileAccess.file_exists(collision_data_path):
+		push_error("DriveableBridgeV5: collision data missing: %s" % collision_data_path)
 		return false
 
-	var collision_parent := roadway.get_parent() as Node3D
-	if collision_parent == null:
+	var collision_value: Variant = JSON.parse_string(FileAccess.get_file_as_string(collision_data_path))
+	if typeof(collision_value) != TYPE_DICTIONARY:
+		push_error("DriveableBridgeV5: collision JSON is invalid.")
+		return false
+
+	var collision_data: Dictionary = collision_value
+	if int(collision_data.get("version", 0)) != 1 or str(collision_data.get("mesh", "")) != roadway_mesh_name:
+		push_error("DriveableBridgeV5: collision data does not match the approved roadway mesh.")
+		return false
+
+	var vertices: Array = collision_data.get("vertices", [])
+	var indices: Array = collision_data.get("indices", [])
+	if vertices.is_empty() or indices.size() < 3 or indices.size() % 3 != 0:
+		push_error("DriveableBridgeV5: collision triangle data is empty or malformed.")
+		return false
+
+	var faces := PackedVector3Array()
+	faces.resize(indices.size())
+	for face_index in range(indices.size()):
+		var vertex_index := int(indices[face_index])
+		if vertex_index < 0 or vertex_index >= vertices.size():
+			push_error("DriveableBridgeV5: collision index is out of bounds.")
+			return false
+		var vertex_value: Variant = vertices[vertex_index]
+		if typeof(vertex_value) != TYPE_ARRAY or vertex_value.size() < 3:
+			push_error("DriveableBridgeV5: collision vertex is malformed.")
+			return false
+		faces[face_index] = Vector3(
+			float(vertex_value[0]),
+			float(vertex_value[1]),
+			float(vertex_value[2])
+		)
+
+	var collision_mesh := ConcavePolygonShape3D.new()
+	collision_mesh.set_faces(faces)
+	if collision_mesh.get_faces().size() != indices.size():
+		push_error("DriveableBridgeV5: generated collision face count mismatch.")
 		return false
 
 	var body := StaticBody3D.new()
@@ -57,15 +85,13 @@ func _create_roadway_collision() -> bool:
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.set_meta("surface_grip", 1.0)
-	collision_parent.add_child(body)
-	body.global_transform = roadway.global_transform
+	_bridge_model.add_child(body)
 
 	var collision_shape := CollisionShape3D.new()
 	collision_shape.name = "RoadwayCollisionShape"
 	collision_shape.shape = collision_mesh
 	body.add_child(collision_shape)
 	return true
-
 
 func has_driveable_collision() -> bool:
 	return _collision_created
