@@ -211,10 +211,13 @@ func _ready() -> void:
 	# 12. The new bridge and hybrid lake shoreline must be importable before release.
 	var bridge_candidate := load("res://assets/world/futuristic_bridge_v5_v2.glb") as PackedScene
 	var lake_shore := load("res://assets/world/lake_shore_v2.glb") as PackedScene
-	if bridge_candidate != null and lake_shore != null:
+	var circular_park := load("res://assets/world/futuristic_park.glb") as PackedScene
+	var mountain_rocks := load("res://assets/world/mountain_rocks_v2.glb") as PackedScene
+	var mountain_rocks_variant := load("res://assets/world/mountain_rocks_v2_variant.glb") as PackedScene
+	if bridge_candidate != null and lake_shore != null and circular_park != null and mountain_rocks != null and mountain_rocks_variant != null:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: bridge V5 or lake shoreline asset is missing/unimportable")
+		push_error("SMOKE FAIL: bridge V5, lake shore, circular park or mountain rock asset is missing/unimportable")
 		failed += 1
 
 	# 13. The driving HUD must expose the supplied steering-wheel texture.
