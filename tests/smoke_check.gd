@@ -105,7 +105,7 @@ func _ready() -> void:
 	if typeof(landmarks_value) == TYPE_DICTIONARY:
 		var landmarks_data: Dictionary = landmarks_value
 		var placements: Array = landmarks_data.get("placements", [])
-		if placements.size() != 7:
+		if placements.size() != 11:
 			landmarks_ok = false
 		for placement_value in placements:
 			if typeof(placement_value) != TYPE_DICTIONARY:
@@ -208,7 +208,7 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: approved Modern_fountain.glb is missing or cannot instantiate")
 		failed += 1
 
-	# 12. The new bridge and hybrid lake shoreline must be importable before release.
+	# 12. Authored world assets must import as scenes before release.
 	var bridge_candidate := load("res://assets/world/futuristic_bridge_v5_v2.glb") as PackedScene
 	var lake_shore := load("res://assets/world/lake_shore_v2.glb") as PackedScene
 	var circular_park := load("res://assets/world/futuristic_park.glb") as PackedScene
@@ -218,6 +218,31 @@ func _ready() -> void:
 		passed += 1
 	else:
 		push_error("SMOKE FAIL: bridge V5, lake shore, circular park or mountain rock asset is missing/unimportable")
+		failed += 1
+
+	# 13. Bridge V5 must create collision for the lower asphalt roadway only.
+	var bridge_wrapper := load("res://scenes/world/landmarks/driveable_bridge_v5.tscn") as PackedScene
+	var bridge_runtime_ok := false
+	if bridge_wrapper != null:
+		var bridge_probe := bridge_wrapper.instantiate()
+		add_child(bridge_probe)
+		var roadway := bridge_probe.find_child("Lower_Roadway_Asphalt", true, false) as MeshInstance3D
+		var collision_body := bridge_probe.find_child("DriveableRoadwayCollision", true, false) as StaticBody3D
+		var collision_shape := bridge_probe.find_child("RoadwayCollisionShape", true, false) as CollisionShape3D
+		var collision_bodies := bridge_probe.find_children("*", "StaticBody3D", true, false)
+		bridge_runtime_ok = (
+			roadway != null
+			and collision_body != null
+			and collision_shape != null
+			and collision_shape.shape != null
+			and collision_bodies.size() == 1
+			and bool(bridge_probe.call("has_driveable_collision"))
+		)
+		bridge_probe.queue_free()
+	if bridge_runtime_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: bridge V5 roadway collision is missing or includes unintended deck collisions")
 		failed += 1
 
 	# 13. The driving HUD must expose the supplied steering-wheel texture.
