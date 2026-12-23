@@ -58,8 +58,8 @@
     "preserve_supports": true,
     "side_ramps": "two_curved_descending_side_ramps_reaching_ground_level",
     "collision": "match_final_driving_surface_and_support_geometry_only",
-    "candidate_asset": "res://assets/world/futuristic_bridge_v3.glb",
-    "candidate_status": "separately_generated_candidate_not_tracked_in_repository_yet; V2 remains active until V3 import/collision QA"
+    "candidate_asset": "res://assets/world/futuristic_bridge_v5_v2.glb",
+    "candidate_status": "user-supplied V5 candidate; V2 remains active until import, deck-height and full collision/driveability QA"
   },
   "lake": {
     "type": "natural_irregular_hybrid",
