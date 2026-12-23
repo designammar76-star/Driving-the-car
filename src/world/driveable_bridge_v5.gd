@@ -75,6 +75,7 @@ func _create_roadway_collision() -> bool:
 		)
 
 	var collision_mesh := ConcavePolygonShape3D.new()
+	collision_mesh.backface_collision = true
 	collision_mesh.set_faces(faces)
 	if collision_mesh.get_faces().size() != indices.size():
 		push_error("DriveableBridgeV5: generated collision face count mismatch.")

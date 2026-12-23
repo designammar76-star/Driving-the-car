@@ -35,6 +35,9 @@ func apply_vehicle_configuration() -> void:
 		push_error("Vehicle configuration is empty; cannot initialize physics.")
 		return
 	mass = float(spec.get("mass_kg", 1540.0))
+	# The player car reaches high road speeds; CCD reduces tunneling through
+	# authored triangle road surfaces such as the V5 bridge ramps.
+	continuous_cd = true
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, 0.35, 0.05)
 	_fuel_l = float(spec.get("fuel_capacity_l", 62.0))

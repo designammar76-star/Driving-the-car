@@ -136,15 +136,55 @@ func _ready() -> void:
 	loader_probe.call("spawn_for_chunk", "metro_north", test_parent)
 	var spawned_state: Dictionary = loader_probe.get("_spawned_nodes")
 	var spawn_ok := test_parent.get_child_count() == 1 and spawned_state.has("metro_north")
+
+	# Verify the four authored marina landmarks are actually instantiated in the
+	# correct streamed chunk, not merely present as files in the project.
+	var coast_parent := Node3D.new()
+	loader_probe.call("spawn_for_chunk", "coast_marina", coast_parent)
+	var coast_ids: Dictionary = {}
+	for child in coast_parent.get_children():
+		coast_ids[child.name] = true
+	var park_instance := coast_parent.get_node_or_null("marina_circular_futuristic_park") as Node3D
+	var coast_spawn_ok := (
+		coast_parent.get_child_count() == 4
+		and coast_ids.has("marina_waterfront_park_main")
+		and coast_ids.has("marina_modern_fountain")
+		and coast_ids.has("marina_lake_shore_boardwalk")
+		and park_instance != null
+		and is_equal_approx(park_instance.scale.x, 0.85)
+	)
+
+	var pass_parent := Node3D.new()
+	var ridge_parent := Node3D.new()
+	loader_probe.call("spawn_for_chunk", "mountain_pass", pass_parent)
+	loader_probe.call("spawn_for_chunk", "mountain_ridge", ridge_parent)
+	var ridge_rocks := ridge_parent.get_node_or_null("mountain_ridge_rock_formation") as Node3D
+	var mountain_spawn_ok := (
+		pass_parent.get_child_count() == 1
+		and ridge_rocks != null
+		and is_equal_approx(ridge_rocks.position.y, 27.9)
+	)
+
 	loader_probe.call("despawn_for_chunk", "metro_north")
+	loader_probe.call("despawn_for_chunk", "coast_marina")
+	loader_probe.call("despawn_for_chunk", "mountain_pass")
+	loader_probe.call("despawn_for_chunk", "mountain_ridge")
 	spawned_state = loader_probe.get("_spawned_nodes")
-	var despawn_ok := not spawned_state.has("metro_north")
-	if spawn_ok and despawn_ok:
+	var despawn_ok := (
+		not spawned_state.has("metro_north")
+		and not spawned_state.has("coast_marina")
+		and not spawned_state.has("mountain_pass")
+		and not spawned_state.has("mountain_ridge")
+	)
+	if spawn_ok and coast_spawn_ok and mountain_spawn_ok and despawn_ok:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: LandmarkLoader spawn/despawn lifecycle")
+		push_error("SMOKE FAIL: authored landmark spawn, placement or despawn lifecycle")
 		failed += 1
 	test_parent.free()
+	coast_parent.free()
+	pass_parent.free()
+	ridge_parent.free()
 	loader_probe.free()
 
 	# 7. World scene must connect the streamer, landmark loader and live vehicle spawner.
@@ -260,18 +300,36 @@ func _ready() -> void:
 		push_error("SMOKE FAIL: steering wheel is not connected to the driving HUD")
 		failed += 1
 
-	# 11. The modern fountain scene and controller must be loadable.
+	# 11. The approved fountain must mount its exact GLB and start its water effects.
 	var fountain_scene := load("res://scenes/world/landmarks/modern_fountain.tscn") as PackedScene
 	var fountain_controller: Script = load("res://src/world/modern_fountain_controller.gd")
 	var fountain_scene_ok := fountain_scene != null and fountain_controller != null
 	if fountain_scene_ok:
+		var fountain_parent := Node3D.new()
+		add_child(fountain_parent)
+		var legacy_fountain := Node3D.new()
+		legacy_fountain.name = "DancingFountain"
+		fountain_parent.add_child(legacy_fountain)
 		var fountain_probe := fountain_scene.instantiate()
-		fountain_scene_ok = fountain_probe is Node3D and fountain_probe.get_script() == fountain_controller
-		fountain_probe.free()
+		fountain_probe.name = "ModernFountainRuntime"
+		fountain_parent.add_child(fountain_probe)
+		await get_tree().process_frame
+		var approved_model := fountain_probe.get_node_or_null("ApprovedFountainGLB")
+		var water_jets := fountain_probe.find_children("WaterJet_*", "GPUParticles3D", true, false)
+		var fountain_mist := fountain_probe.get_node_or_null("FountainMist") as GPUParticles3D
+		fountain_scene_ok = (
+			approved_model != null
+			and approved_model.get_child_count() == 1
+			and water_jets.size() == 5
+			and fountain_mist != null
+		)
+		await get_tree().process_frame
+		fountain_scene_ok = fountain_scene_ok and fountain_parent.get_node_or_null("DancingFountain") == null
+		fountain_parent.queue_free()
 	if fountain_scene_ok:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: modern fountain scene/controller cannot load")
+		push_error("SMOKE FAIL: approved Modern_fountain.glb did not mount with active water jets and mist")
 		failed += 1
 
 	# 10. The approved world design must retain its exact area allocation.
