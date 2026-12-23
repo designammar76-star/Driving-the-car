@@ -87,6 +87,13 @@ func spawn_for_chunk(chunk_id: String, parent_node: Node3D) -> void:
 				float(position_values[2])
 			)
 		instance.rotation_degrees.y = float(entry.get("rotation_y_deg", 0.0))
+		var scale_values: Array = entry.get("scale", [1.0, 1.0, 1.0])
+		if scale_values.size() >= 3:
+			instance.scale = Vector3(
+				float(scale_values[0]),
+				float(scale_values[1]),
+				float(scale_values[2])
+			)
 		parent_node.add_child(instance)
 		spawned.append(instance)
 
