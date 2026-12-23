@@ -195,6 +195,42 @@ func _ready() -> void:
 		failed += 1
 
 
+	# 11. The approved fountain GLB itself must import as a PackedScene; fallback-only is not release-ready.
+	var approved_fountain := load("res://assets/world/modern_fountain.glb") as PackedScene
+	var approved_fountain_ok := approved_fountain != null
+	if approved_fountain_ok:
+		var approved_probe := approved_fountain.instantiate()
+		approved_fountain_ok = approved_probe is Node3D
+		approved_probe.free()
+	if approved_fountain_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: approved Modern_fountain.glb is missing or cannot instantiate")
+		failed += 1
+
+	# 12. The new bridge and hybrid lake shoreline must be importable before release.
+	var bridge_candidate := load("res://assets/world/futuristic_bridge_v5_v2.glb") as PackedScene
+	var lake_shore := load("res://assets/world/lake_shore_v2.glb") as PackedScene
+	if bridge_candidate != null and lake_shore != null:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: bridge V5 or lake shoreline asset is missing/unimportable")
+		failed += 1
+
+	# 13. The driving HUD must expose the supplied steering-wheel texture.
+	var driving_hud := load("res://scenes/ui/driving_hud.tscn") as PackedScene
+	var steering_hud_ok := false
+	if driving_hud != null:
+		var hud_instance := driving_hud.instantiate()
+		var wheel := hud_instance.get_node_or_null("SteeringWheel") as TextureRect
+		steering_hud_ok = wheel != null and wheel.texture != null and wheel.get_script() == load("res://src/ui/steering_wheel_control.gd")
+		hud_instance.free()
+	if steering_hud_ok:
+		passed += 1
+	else:
+		push_error("SMOKE FAIL: steering wheel is not connected to the driving HUD")
+		failed += 1
+
 	# 11. The modern fountain scene and controller must be loadable.
 	var fountain_scene := load("res://scenes/world/landmarks/modern_fountain.tscn") as PackedScene
 	var fountain_controller: Script = load("res://src/world/modern_fountain_controller.gd")
