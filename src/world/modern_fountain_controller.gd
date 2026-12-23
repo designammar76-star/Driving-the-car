@@ -7,8 +7,8 @@ class_name ModernFountainController
 @export var model_path: String = "res://assets/world/modern_fountain.glb"
 @export_range(1, 12, 1) var jet_count: int = 5
 @export_range(4, 32, 1) var particles_per_jet: int = 12
-@export_range(0.5, 3.0, 0.1) var jet_radius: float = 1.35
-@export_range(0.5, 3.0, 0.1) var jet_origin_height: float = 1.45
+@export_range(0.5, 3.0, 0.1) var jet_radius: float = 1.12
+@export_range(0.3, 2.0, 0.01) var jet_origin_height: float = 0.54
 @export_range(2.0, 8.0, 0.1) var max_jet_velocity: float = 6.2
 
 var _jet_process_materials: Array[ParticleProcessMaterial] = []
@@ -120,7 +120,7 @@ func _create_mist() -> void:
 	mist.lifetime = 1.8
 	mist.emitting = true
 	mist.local_coords = true
-	mist.position.y = jet_origin_height * 0.65
+	mist.position.y = jet_origin_height + 0.25
 	mist.visibility_aabb = AABB(Vector3(-4.0, -1.0, -4.0), Vector3(8.0, 6.0, 8.0))
 
 	var process_material := ParticleProcessMaterial.new()

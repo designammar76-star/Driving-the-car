@@ -339,6 +339,14 @@ func _ready() -> void:
 	var fountain_controller: Script = load("res://src/world/modern_fountain_controller.gd")
 	var fountain_scene_ok := fountain_scene != null and fountain_controller != null
 	if fountain_scene_ok:
+		# The approved GLB nozzle ring reaches about 0.53 m above the basin.
+		# Keep the animated jets attached to the authored nozzle geometry.
+		var jet_radius := float(fountain_controller.new().get("jet_radius"))
+		var jet_origin_height := float(fountain_controller.new().get("jet_origin_height"))
+		fountain_scene_ok = (
+			absf(jet_radius - 1.12) < 0.01
+			and absf(jet_origin_height - 0.54) < 0.01
+		)
 		var fountain_parent := Node3D.new()
 		add_child(fountain_parent)
 		var legacy_fountain := Node3D.new()
@@ -356,6 +364,7 @@ func _ready() -> void:
 			and approved_model.get_child_count() == 1
 			and water_jets.size() == 5
 			and fountain_mist != null
+			and absf(fountain_mist.position.y - 0.79) < 0.02
 		)
 		await get_tree().process_frame
 		fountain_scene_ok = fountain_scene_ok and fountain_parent.get_node_or_null("DancingFountain") == null
