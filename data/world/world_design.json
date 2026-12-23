@@ -52,24 +52,48 @@
     "requirement": "all_three_zones_must_be_reachable_by_driving_without_scene_teleportation"
   },
   "bridge": {
-    "asset": "res://assets/world/futuristic_bridge_v2.glb",
-    "deck_to_keep": "primary_driving_surface",
-    "remove_unwanted_extra_raised_floor": true,
-    "preserve_supports": true,
-    "side_ramps": "two_curved_descending_side_ramps_reaching_ground_level",
-    "collision": "match_final_driving_surface_and_support_geometry_only",
-    "candidate_asset": "res://assets/world/futuristic_bridge_v5_v2.glb",
-    "candidate_status": "user-supplied V5 candidate; V2 remains active until import, deck-height and full collision/driveability QA"
+    "asset": "res://assets/world/futuristic_bridge_v5_v2.glb",
+    "scene": "res://scenes/world/landmarks/driveable_bridge_v5.tscn",
+    "roadway_mesh": "Lower_Roadway_Asphalt",
+    "collision_policy": "generate_static_trimesh_collision_only_for_Lower_Roadway_Asphalt",
+    "excluded_visual_meshes_from_vehicle_collision": [
+      "Upper_Deck_Structure",
+      "Upper_Eco_Walkway",
+      "Upper_Garden_Lawn",
+      "Upper_Garden_Planters",
+      "Upper_Garden_Trees",
+      "Upper_Garden_Trunks",
+      "Upper_Garden_Shrubs",
+      "Upper_Spiral_Stairs",
+      "Glass_Balustrades"
+    ],
+    "chunk": "metro_center",
+    "position": [0, 0, -92],
+    "rotation_y_deg": 90,
+    "scale": 0.75,
+    "side_ramps": "authored lower-roadway ramps descend to ground level at both ends",
+    "validation_status": "Godot import, runtime node-name and physical driveability checks pending",
+    "secondary_driveable_bridge": {
+      "status": "pending_distinct_asset_selection",
+      "note": "Do not reuse the faulty V2 deck as a completed second driveable bridge."
+    }
   },
   "lake": {
     "type": "natural_irregular_hybrid",
-    "shoreline": "organic_natural_outline_with_subtle_future_geometry",
+    "shoreline": "res://assets/world/lake_shore_v2.glb",
+    "shoreline_placement": [76, 0, -16],
     "water_effect": "shader_driven",
-    "fountain": "dancing_fountain_with_particles_and_splash_effects"
+    "fountain": "res://assets/world/modern_fountain.glb",
+    "fountain_scene": "res://scenes/world/landmarks/modern_fountain.tscn"
   },
   "implemented_world_features": {
-    "lake": "procedural_irregular_mesh_with_animated_shader",
-    "fountain": "Asset-backed modern_fountain.glb scene with animated water jets and mist; the V12 procedural fountain remains as a temporary fallback until the verified GLB is tracked in the repository.",
+    "lake": "shader_driven_water_with_authored_lake_shore_boardwalk_glb",
+    "fountain": "approved_modern_fountain_glb_with_runtime_water_jet_and_mist_effects",
+    "circular_park": "futuristic_park_glb_landmark_in_coast_marina",
+    "mountain_rocks": [
+      "mountain_rocks_v2.glb",
+      "mountain_rocks_v2_variant.glb"
+    ],
     "mountain_pass": "procedural_heightfield_with_static_collision_and_curved_road",
     "mountain_ridge": "procedural_ridge_with_waterfall_shader_and_spray",
     "country_hills": "rolling_terrain_with_curved_road"
