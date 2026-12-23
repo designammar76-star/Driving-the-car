@@ -341,12 +341,14 @@ func _ready() -> void:
 	if fountain_scene_ok:
 		# The approved GLB nozzle ring reaches about 0.53 m above the basin.
 		# Keep the animated jets attached to the authored nozzle geometry.
-		var jet_radius := float(fountain_controller.new().get("jet_radius"))
-		var jet_origin_height := float(fountain_controller.new().get("jet_origin_height"))
+		var fountain_config := fountain_controller.new() as Node3D
+		var jet_radius := float(fountain_config.get("jet_radius"))
+		var jet_origin_height := float(fountain_config.get("jet_origin_height"))
 		fountain_scene_ok = (
 			absf(jet_radius - 1.12) < 0.01
 			and absf(jet_origin_height - 0.54) < 0.01
 		)
+		fountain_config.free()
 		var fountain_parent := Node3D.new()
 		add_child(fountain_parent)
 		var legacy_fountain := Node3D.new()
