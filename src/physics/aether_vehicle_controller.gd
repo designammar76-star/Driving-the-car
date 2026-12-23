@@ -123,6 +123,10 @@ func _physics_process(delta: float) -> void:
 	var exclude := [get_rid()]
 	var drive_input := throttle if _gear > 0 else (-brake if _gear < 0 else 0.0)
 	var brake_input := brake if _gear >= 0 else throttle
+	var driven_wheel_count := 0
+	for wheel_data in _wheels:
+		if bool(wheel_data.get("driven", false)):
+			driven_wheel_count += 1
 
 	for w in _wheels:
 		var origin := to_global(w["local_pos"])
@@ -160,29 +164,41 @@ func _physics_process(delta: float) -> void:
 		var w_right := wheel_basis.x
 		var point_vel := linear_velocity + angular_velocity.cross(rel_pos)
 
-		# Lateral grip (Pacejka-inspired tanh saturation for controllable slides/drift)
+		# Tire response is based on slip angle and is saturated by the
+		# combined longitudinal/lateral friction ellipse below.
+		var v_lon := point_vel.dot(w_forward)
 		var v_lat := point_vel.dot(w_right)
 		var drift_factor := 0.38 if (handbrake and not bool(w["steerable"])) else 1.0
-		var lat_force := -tanh(v_lat * 0.42) * spring_f * lat_grip_base * drift_factor
-		apply_force(w_right * lat_force, rel_pos)
+		var effective_lateral_grip := lat_grip_base * drift_factor
+		var slip_angle := atan2(v_lat, maxf(absf(v_lon), 1.5))
+		var cornering_stiffness := float(spec.get("cornering_stiffness", 4.8))
+		var lat_force := -tanh(slip_angle * cornering_stiffness) * spring_f * effective_lateral_grip
 
-		# Longitudinal drive & brake force (with simple ABS + TCS)
+		# Distribute axle torque and total brake force across the actual wheel count.
 		var lon_force := 0.0
-		if bool(w["driven"]):
-			var wheel_force := (engine_torque * absf(drive_input)) / maxf(radius, 0.1)
-			lon_force += wheel_force * (1.0 if drive_input >= 0.0 else -1.0) * 0.5
+		if bool(w["driven"]) and driven_wheel_count > 0:
+			var per_wheel_torque := engine_torque / float(driven_wheel_count)
+			var wheel_force := (per_wheel_torque * absf(drive_input)) / maxf(radius, 0.1)
+			lon_force += wheel_force * (1.0 if drive_input >= 0.0 else -1.0)
 		if brake_input > 0.05:
-			var bias := float(spec.get("brake_bias_front", 0.62)) if bool(w["steerable"]) else (1.0 - float(spec.get("brake_bias_front", 0.62)))
-			var v_lon := point_vel.dot(w_forward)
-			var abs_mult := 0.92 if (mode != "SIMULATION" and absf(v_lon) > 2.0) else 1.0
-			lon_force += -signf(v_lon) * float(spec.get("brake_force_n", 11500.0)) * brake_input * bias * abs_mult
+			var front_brake_share := clampf(float(spec.get("brake_bias_front", 0.62)), 0.0, 1.0)
+			var axle_share := front_brake_share if bool(w["steerable"]) else (1.0 - front_brake_share)
+			var per_wheel_brake_force := float(spec.get("brake_force_n", 11500.0)) * axle_share * 0.5
+			lon_force += -signf(v_lon) * per_wheel_brake_force * brake_input
 		if handbrake and not bool(w["steerable"]):
-			var v_lon_hb := point_vel.dot(w_forward)
-			lon_force += -signf(v_lon_hb) * 4200.0
+			lon_force += -signf(v_lon) * float(spec.get("handbrake_force_n_per_wheel", 4200.0))
 
-		var max_lon := spring_f * lon_grip_base
-		lon_force = clampf(lon_force, -max_lon, max_lon)
-		apply_force(w_forward * lon_force, rel_pos)
+		# A tire cannot deliver full cornering AND full acceleration/braking at
+		# the same time. Limit both components against the same normal load.
+		var tire_forces := limit_combined_tire_forces(
+			lat_force,
+			lon_force,
+			spring_f,
+			effective_lateral_grip,
+			lon_grip_base
+		)
+		apply_force(w_right * tire_forces.x, rel_pos)
+		apply_force(w_forward * tire_forces.y, rel_pos)
 
 		_update_wheel_visual(w, radius, dist - radius)
 
@@ -201,6 +217,30 @@ func _on_touch_control_changed(control_name: String, value: float) -> void:
 
 static func combine_steering_input(keyboard_input: float, touch_input: float) -> float:
 	return clampf(keyboard_input + touch_input, -1.0, 1.0)
+
+
+static func limit_combined_tire_forces(
+	lateral_force: float,
+	longitudinal_force: float,
+	normal_load: float,
+	lateral_grip: float,
+	longitudinal_grip: float
+) -> Vector2:
+	if normal_load <= 0.0:
+		return Vector2.ZERO
+
+	var lateral_limit := maxf(normal_load * maxf(lateral_grip, 0.0), 0.001)
+	var longitudinal_limit := maxf(normal_load * maxf(longitudinal_grip, 0.0), 0.001)
+	var lateral_ratio := lateral_force / lateral_limit
+	var longitudinal_ratio := longitudinal_force / longitudinal_limit
+	var combined_utilization := sqrt(
+		lateral_ratio * lateral_ratio
+		+ longitudinal_ratio * longitudinal_ratio
+	)
+	if combined_utilization > 1.0:
+		var scale_factor := 1.0 / combined_utilization
+		return Vector2(lateral_force * scale_factor, longitudinal_force * scale_factor)
+	return Vector2(lateral_force, longitudinal_force)
 
 
 static func get_mode_steer_rate(mode: String) -> float:
