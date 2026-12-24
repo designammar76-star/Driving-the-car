@@ -32,6 +32,12 @@ text = "SPORT  |  MEDIUM"
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="BtnSteeringMode" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 48)
+layout_mode = 2
+text = "WHEEL"
+
 [node name="BtnLights" type="Button" parent="TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 48)
@@ -64,6 +70,33 @@ offset_bottom = -24.0
 mouse_filter = 0
 texture = ExtResource("3_wheel_texture")
 script = ExtResource("2_wheel")
+
+[node name="SteeringButtons" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -156.0
+offset_right = 282.0
+offset_bottom = -24.0
+theme_override_constants/separation = 12
+
+[node name="BtnSteerLeft" type="Button" parent="SteeringButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "L"
+
+[node name="BtnSteerRight" type="Button" parent="SteeringButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "R"
 
 [node name="Cluster" type="VBoxContainer" parent="."]
 layout_mode = 1

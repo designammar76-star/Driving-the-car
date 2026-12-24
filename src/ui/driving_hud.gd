@@ -12,9 +12,19 @@ extends Control
 @onready var btn_brake: Button = %BtnBrake
 @onready var btn_handbrake: Button = %BtnHandbrake
 @onready var mode_label: Label = %ModeBadge
+@onready var steering_wheel: Control = %SteeringWheel
+@onready var steering_buttons: Control = %SteeringButtons
+@onready var btn_steer_left: Button = %BtnSteerLeft
+@onready var btn_steer_right: Button = %BtnSteerRight
+@onready var btn_steering_mode: Button = %BtnSteeringMode
 
 var headlights_on: bool = false
 var _held_actions: Array[String] = []
+var _steering_mode: String = "WHEEL"
+var _steer_left_held: bool = false
+var _steer_right_held: bool = false
+var _tilt_neutral_x: float = 0.0
+var _tilt_axis: float = 0.0
 
 
 func _ready() -> void:
@@ -23,6 +33,13 @@ func _ready() -> void:
 	btn_pause.pressed.connect(_on_pause_pressed)
 	btn_cam.pressed.connect(func(): EventBus.vehicle_camera_cycle_requested.emit())
 	btn_lights.pressed.connect(_on_lights_pressed)
+	btn_steering_mode.pressed.connect(_cycle_steering_mode)
+	btn_steer_left.button_down.connect(func(): _set_steer_button(true, true))
+	btn_steer_left.button_up.connect(func(): _set_steer_button(true, false))
+	btn_steer_right.button_down.connect(func(): _set_steer_button(false, true))
+	btn_steer_right.button_up.connect(func(): _set_steer_button(false, false))
+	_steering_mode = _normalize_steering_mode(str(SaveManager.get_setting("steering_mode", "WHEEL")))
+	_set_steering_mode(_steering_mode, false)
 
 	_bind_hold_button(btn_gas, "throttle")
 	_bind_hold_button(btn_brake, "brake")
@@ -52,6 +69,10 @@ func _release_action(action_name: String) -> void:
 func _release_all_controls() -> void:
 	for action_name in _held_actions.duplicate():
 		_release_action(action_name)
+	_steer_left_held = false
+	_steer_right_held = false
+	_tilt_axis = 0.0
+	_publish_steering_axis(0.0)
 
 
 func _notification(what: int) -> void:
@@ -59,6 +80,74 @@ func _notification(what: int) -> void:
 		_release_all_controls()
 	elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
 		_release_all_controls()
+
+
+
+
+func _process(delta: float) -> void:
+	if _steering_mode != "TILT":
+		return
+	var sensor := Input.get_gravity()
+	if sensor.length_squared() < 1.0:
+		sensor = Input.get_accelerometer()
+	if sensor.length_squared() < 1.0:
+		_tilt_axis = move_toward(_tilt_axis, 0.0, 3.0 * delta)
+		btn_steering_mode.text = "TILT*"
+	else:
+		var raw_axis := (sensor.x - _tilt_neutral_x) / 4.2
+		var target_axis := clampf(raw_axis, -1.0, 1.0)
+		var alpha := 1.0 - exp(-8.0 * delta)
+		_tilt_axis = lerpf(_tilt_axis, target_axis, alpha)
+		btn_steering_mode.text = "TILT"
+	_publish_steering_axis(_tilt_axis)
+
+
+func _normalize_steering_mode(mode: String) -> String:
+	var normalized := mode.to_upper()
+	if normalized == "TOUCH":
+		return "WHEEL"
+	return normalized if normalized in ["WHEEL", "BUTTONS", "TILT"] else "WHEEL"
+
+
+func _cycle_steering_mode() -> void:
+	var modes := ["WHEEL", "BUTTONS", "TILT"]
+	var current_index := modes.find(_steering_mode)
+	_set_steering_mode(modes[(current_index + 1) % modes.size()], true)
+	AndroidBridge.vibrate_light()
+
+
+func _set_steering_mode(mode: String, persist: bool) -> void:
+	_steer_left_held = false
+	_steer_right_held = false
+	_tilt_axis = 0.0
+	_publish_steering_axis(0.0)
+	_steering_mode = _normalize_steering_mode(mode)
+	steering_wheel.visible = _steering_mode == "WHEEL"
+	steering_buttons.visible = _steering_mode == "BUTTONS"
+	btn_steering_mode.text = _steering_mode
+	if _steering_mode == "TILT":
+		var sensor := Input.get_gravity()
+		if sensor.length_squared() < 1.0:
+			sensor = Input.get_accelerometer()
+		_tilt_neutral_x = sensor.x
+	if persist:
+		SaveManager.set_setting("steering_mode", _steering_mode)
+		SaveManager.save_game()
+
+
+func _set_steer_button(is_left: bool, pressed: bool) -> void:
+	if _steering_mode != "BUTTONS":
+		return
+	if is_left:
+		_steer_left_held = pressed
+	else:
+		_steer_right_held = pressed
+	_publish_steering_axis(float(_steer_right_held) - float(_steer_left_held))
+
+
+func _publish_steering_axis(value: float) -> void:
+	if EventBus.has_signal("touch_control_changed"):
+		EventBus.touch_control_changed.emit("steering_axis", clampf(value, -1.0, 1.0))
 
 
 func _refresh_mode_label() -> void:
