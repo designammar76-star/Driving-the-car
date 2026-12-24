@@ -3,8 +3,6 @@ name: Build SPEED STORM Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/v12-complete-integration ]
-  pull_request:
     branches: [ main ]
 
 permissions:
@@ -12,6 +10,8 @@ permissions:
 
 jobs:
   android-debug:
+    # Manual dispatch on non-main branches must not export APKs.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
