@@ -1,12 +1,12 @@
 extends TextureRect
-## Analog mobile steering wheel. Drag produces a proportional axis and release recenters it.
+## Multi-turn virtual steering wheel; 540-degree travel reaches full steering lock.
 
-@export_range(10.0, 65.0, 1.0) var max_rotation_degrees: float = 38.0
+@export_range(360.0, 900.0, 30.0) var steering_lock_degrees: float = 540.0
 @export_range(0.5, 8.0, 0.1) var return_speed: float = 3.2
 @export_range(0.0, 0.12, 0.005) var steering_dead_zone: float = 0.025
 
 var _steering_sensitivity: float = 1.0
-var _raw_steer_axis: float = 0.0
+var _wheel_angle_radians: float = 0.0
 var _steer_axis: float = 0.0
 var _dragging: bool = false
 var _active_touch_index: int = -1
@@ -82,34 +82,33 @@ func _cancel_steering() -> void:
 	_dragging = false
 	_mouse_dragging = false
 	_active_touch_index = -1
-	_raw_steer_axis = 0.0
+	_wheel_angle_radians = 0.0
 	_steer_axis = 0.0
 	_publish_steering()
 	_update_wheel_visual()
 
 
 func _apply_drag(horizontal_delta: float) -> void:
-	var drag_range := maxf(size.x * 0.48, 72.0)
-	var normalized_delta := horizontal_delta / drag_range
-	_raw_steer_axis = clampf(
-		_raw_steer_axis + normalized_delta * _steering_sensitivity,
-		-1.0,
-		1.0
-	)
-	_steer_axis = apply_dead_zone(_raw_steer_axis, steering_dead_zone)
+	# One full wheel revolution equals 1.25 control widths of horizontal travel.
+	var pixels_per_revolution := maxf(size.x * 1.25, 120.0)
+	var angle_delta := (horizontal_delta / pixels_per_revolution) * TAU * _steering_sensitivity
+	var lock_radians := deg_to_rad(maxf(steering_lock_degrees, 360.0))
+	_wheel_angle_radians = clampf(_wheel_angle_radians + angle_delta, -lock_radians, lock_radians)
+	_steer_axis = apply_dead_zone(_wheel_angle_radians / lock_radians, steering_dead_zone)
 	_publish_steering()
 
 
 func _process(delta: float) -> void:
-	if not _dragging and not is_zero_approx(_raw_steer_axis):
-		_raw_steer_axis = move_toward(_raw_steer_axis, 0.0, return_speed * delta)
-		_steer_axis = apply_dead_zone(_raw_steer_axis, steering_dead_zone)
+	if not _dragging and not is_zero_approx(_wheel_angle_radians):
+		_wheel_angle_radians = move_toward(_wheel_angle_radians, 0.0, return_speed * delta)
+		var lock_radians := deg_to_rad(maxf(steering_lock_degrees, 360.0))
+		_steer_axis = apply_dead_zone(_wheel_angle_radians / lock_radians, steering_dead_zone)
 		_publish_steering()
 	_update_wheel_visual()
 
 
 func _update_wheel_visual() -> void:
-	rotation = deg_to_rad(-_steer_axis * max_rotation_degrees)
+	rotation = -_wheel_angle_radians
 
 
 static func normalize_sensitivity(value: float) -> float:
