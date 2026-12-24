@@ -1,191 +1,93 @@
-name: Build AETHER DRIVE Android APK
+name: Build SPEED STORM Android APK
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'project.godot'
-      - 'export_presets.cfg'
-      - 'src/**'
-      - 'scenes/**'
-      - 'data/**'
-      - 'assets/**'
-      - 'tests/**'
-      - '.github/workflows/android.yml'
+  # APK export is intentionally manual until the release gate is approved.
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: aether-drive-android-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   android-debug:
-    name: Godot 4.3 - ARM64 Debug APK
+    # A manual dispatch from a test branch must never export an APK.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Locate AETHER DRIVE project
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f project.godot ] && [ -f export_presets.cfg ]; then
-            PROJECT_DIR="$GITHUB_WORKSPACE"
-            echo "Using repository-root Godot project."
-          elif [ -f aether_drive_v1_playable.zip ]; then
-            mkdir -p _build
-            unzip -q aether_drive_v1_playable.zip -d _build
-            PROJECT_FILE="$(find _build -type f -name project.godot -print -quit)"
-            if [ -z "$PROJECT_FILE" ]; then
-              echo "::error::No project.godot found in repository root or fallback archive."
-              exit 1
-            fi
-            PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-            test -f "$PROJECT_DIR/export_presets.cfg"
-            echo "Using fallback archive project."
-          else
-            echo "::error::Godot project files are missing."
-            exit 1
-          fi
-          echo "AETHER_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project root: $PROJECT_DIR"
-          grep -E '^(config/name|config/version|config/features|renderer/rendering_method)' "$PROJECT_DIR/project.godot" || true
-          grep -E '^name=|^platform=|^gradle_build/|^architectures/|^package/unique_name=|^export_path=' "$PROJECT_DIR/export_presets.cfg" || true
-
-      - name: Set up Java 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Godot 4.3 and matching export templates
+      - name: Setup Godot 4.3 & Android Export Templates
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
           use-dotnet: false
           include-templates: true
 
-      - name: Locate preinstalled Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -d "$ANDROID_HOME" ]; then
-            echo "::error::Expected Android SDK directory not found: $ANDROID_HOME"
-            echo "Available SDK environment: ANDROID_HOME=${ANDROID_HOME:-unset}, ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-            exit 1
-          fi
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::sdkmanager was not found under $ANDROID_HOME/cmdline-tools"
-            exit 1
-          fi
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "SDK manager: $SDKMANAGER"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;34.0.0 platforms;android-34'
 
-      - name: Install Android SDK packages
+      - name: Verify Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --sdk_root="$ANDROID_HOME" --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "cmake;3.10.2.4988404" \
-            "ndk;23.2.8568313"
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
-          echo "GODOT4=godot" >> "$GITHUB_ENV"
-          java -version
+          : "${ANDROID_HOME:?ANDROID_HOME is not set}"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -s "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt"
           sdkmanager --list_installed
 
-      - name: Validate Android export toolchain
+      - name: Configure Godot Android export paths
         shell: bash
         run: |
           set -euo pipefail
-          TEMPLATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.3.stable"
-          test -s "$TEMPLATE_DIR/version.txt"
-          grep -Fxq "4.3.stable" "$TEMPLATE_DIR/version.txt"
-          for template in android_debug.apk android_release.apk android_source.zip; do
-            if [ ! -s "$TEMPLATE_DIR/$template" ]; then
-              echo "::error::Required Godot 4.3 Android export template is missing: $TEMPLATE_DIR/$template"
-              exit 1
-            fi
-          done
-          test -d "$ANDROID_HOME/platforms/android-35"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          test -s "$ANDROID_NDK_ROOT/source.properties"
-          test -x "$ANDROID_NDK_ROOT/ndk-build"
-          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
-          GODOT_VERSION="$(godot --version)"
-          case "$GODOT_VERSION" in
-            4.3.stable*) ;;
-            *) echo "::error::Expected Godot 4.3 stable, found: $GODOT_VERSION"; exit 1 ;;
-          esac
-          java -version
-          echo "Android export prerequisites: PASS"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
 
-      - name: Verify Godot and import project
-        shell: bash
-        run: |
-          set -euo pipefail
-          godot --version
-          godot --headless --path "$AETHER_PROJECT_DIR" --import
-          for locale in en ar; do
-            translation_file="$AETHER_PROJECT_DIR/data/localization/translations.$locale.translation"
-            if [ ! -s "$translation_file" ]; then
-              echo "::error::Missing generated translation resource: $translation_file"
-              exit 1
-            fi
-          done
-          echo "Localization import: PASS"
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          test -s "$HOME/.config/godot/editor_settings-4.3.tres"
 
-      - name: Run headless unit tests
+      - name: Import project resources
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path "$AETHER_PROJECT_DIR" res://tests/test_runner.tscn
+          godot --headless --editor --path . --import --quit
+          test -s data/localization/translations.en.translation
+          test -s data/localization/translations.ar.translation
+          godot --headless --editor --path . --quit
+
+      - name: Run headless verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Run tests as project scenes: Godot initializes configured autoloads
+          # before loading these scenes, unlike a standalone --script SceneTree.
+          godot --headless --path . res://tests/test_runner.tscn
+          godot --headless --path . res://tests/smoke_check.tscn
 
       - name: Export ARM64 Debug APK
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/artifacts"
-          godot --headless --path "$AETHER_PROJECT_DIR" \
-            --install-android-build-template \
-            --export-debug "Android Debug ARM64" \
-            "$GITHUB_WORKSPACE/artifacts/aether-drive-m1-debug.apk"
-          test -s "$GITHUB_WORKSPACE/artifacts/aether-drive-m1-debug.apk"
-          file "$GITHUB_WORKSPACE/artifacts/aether-drive-m1-debug.apk"
-          ls -lh "$GITHUB_WORKSPACE/artifacts/aether-drive-m1-debug.apk"
+          mkdir -p build/out
+          godot --headless --path . --export-debug "Android Debug ARM64" build/out/speed-storm-debug.apk
+          test -s build/out/speed-storm-debug.apk
 
-      - name: Upload APK artifact
-        if: success()
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: aether-drive-m1-debug-apk
-          path: artifacts/aether-drive-m1-debug.apk
+          name: speed-storm-debug-apk
+          path: build/out/speed-storm-debug.apk
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload diagnostic logs on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aether-drive-build-diagnostics
-          path: |
-            **/*.log
-            **/godot.log
-            **/build.gradle
-          if-no-files-found: ignore
-          retention-days: 7
