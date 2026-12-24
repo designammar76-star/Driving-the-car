@@ -168,7 +168,64 @@ func _ready() -> void:
 	_check("procedural_lake_mesh", lake_mesh != null and lake_mesh.get_surface_count() == 1)
 	_check("procedural_winding_road_shape", winding_points.size() == 33 and absf(winding_points[8].z) > 1.0 and absf(winding_points[16].z) < 0.01)
 
+	var live_dynamics_ok: bool = await _run_live_vehicle_dynamics_test()
+	_check("live_vehicle_acceleration_and_steering", live_dynamics_ok)
+
 	fsm.free()
 	save_mgr.free()
 	print("SPEED STORM V12 TESTS — PASSED: %d | FAILED: %d" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _run_live_vehicle_dynamics_test() -> bool:
+	# Runs the actual vehicle controller against a real Godot physics floor.
+	# This covers the force loop, ray contacts, throttle and steering together.
+	Input.action_release("throttle")
+	Input.action_release("steer_left")
+	var ground := StaticBody3D.new()
+	ground.position = Vector3(0.0, -0.1, 0.0)
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(200.0, 0.2, 200.0)
+	ground_shape.shape = ground_box
+	ground.add_child(ground_shape)
+	add_child(ground)
+
+	var car := RigidBody3D.new()
+	car.set_script(load("res://src/physics/aether_vehicle_controller.gd"))
+	car.set("spec_path", "res://data/vehicles/aether_gt_sedan.json")
+	car.position = Vector3(0.0, 0.85, 0.0)
+	car.linear_damp = 0.05
+	car.angular_damp = 1.5
+	var car_shape := CollisionShape3D.new()
+	car_shape.position = Vector3(0.0, 0.56, 0.0)
+	var car_box := BoxShape3D.new()
+	car_box.size = Vector3(2.05, 1.10, 4.75)
+	car_shape.shape = car_box
+	car.add_child(car_shape)
+	add_child(car)
+
+	for _i in range(90):
+		await get_tree().physics_frame
+
+	Input.action_press("throttle")
+	Input.action_press("steer_left")
+	for _i in range(150):
+		await get_tree().physics_frame
+	Input.action_release("throttle")
+	Input.action_release("steer_left")
+
+	var speed_kmh := car.linear_velocity.dot(-car.global_transform.basis.z) * 3.6
+	var yaw_rate := absf(car.angular_velocity.y)
+	var yaw_angle := absf(wrapf(car.rotation.y, -PI, PI))
+	var grounded_count := 0
+	var wheel_states: Array = car.get("_wheels")
+	for wheel_state in wheel_states:
+		if bool(wheel_state.get("grounded", false)):
+			grounded_count += 1
+
+	var passed := speed_kmh > 8.0 and grounded_count >= 2 and (yaw_rate > 0.02 or yaw_angle > 0.02)
+	print("LIVE VEHICLE DYNAMICS: speed=%.2f km/h, grounded=%d/4, yaw_rate=%.3f, yaw=%.3f" % [speed_kmh, grounded_count, yaw_rate, yaw_angle])
+	car.queue_free()
+	ground.queue_free()
+	return passed

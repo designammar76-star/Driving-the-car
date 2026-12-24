@@ -423,7 +423,18 @@ func _ready() -> void:
 	if driving_hud != null:
 		var hud_instance := driving_hud.instantiate()
 		var wheel := hud_instance.get_node_or_null("SteeringWheel") as TextureRect
-		steering_hud_ok = wheel != null and wheel.texture != null and wheel.get_script() == load("res://src/ui/steering_wheel_control.gd")
+		var left_button := hud_instance.get_node_or_null("SteeringButtons/BtnSteerLeft") as Button
+		var right_button := hud_instance.get_node_or_null("SteeringButtons/BtnSteerRight") as Button
+		var mode_button := hud_instance.get_node_or_null("TopBar/BtnSteeringMode") as Button
+		steering_hud_ok = (
+			wheel != null
+			and wheel.texture != null
+			and wheel.get_script() == load("res://src/ui/steering_wheel_control.gd")
+			and is_equal_approx(float(wheel.get("steering_lock_degrees")), 540.0)
+			and left_button != null
+			and right_button != null
+			and mode_button != null
+		)
 		hud_instance.free()
 	if steering_hud_ok:
 		passed += 1
