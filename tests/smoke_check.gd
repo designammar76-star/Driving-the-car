@@ -143,7 +143,7 @@ func _ready() -> void:
 	if typeof(landmarks_value) == TYPE_DICTIONARY:
 		var landmarks_data: Dictionary = landmarks_value
 		var placements: Array = landmarks_data.get("placements", [])
-		if placements.size() != 11:
+		if placements.size() != 12:
 			landmarks_ok = false
 		for placement_value in placements:
 			if typeof(placement_value) != TYPE_DICTIONARY:
@@ -175,7 +175,7 @@ func _ready() -> void:
 	var spawned_state: Dictionary = loader_probe.get("_spawned_nodes")
 	var spawn_ok := test_parent.get_child_count() == 1 and spawned_state.has("metro_north")
 
-	# Verify the four authored marina landmarks are actually instantiated in the
+	# Verify the five authored marina landmarks are actually instantiated in the
 	# correct streamed chunk, not merely present as files in the project.
 	var coast_parent := Node3D.new()
 	loader_probe.call("spawn_for_chunk", "coast_marina", coast_parent)
@@ -184,13 +184,16 @@ func _ready() -> void:
 		coast_ids[child.name] = true
 	var park_instance := coast_parent.get_node_or_null("marina_circular_futuristic_park") as Node3D
 	var fountain_instance := coast_parent.get_node_or_null("marina_modern_fountain") as Node3D
+	var fountain_effects_instance := coast_parent.get_node_or_null("marina_fountain_water_effects") as Node3D
 	var shoreline_instance := coast_parent.get_node_or_null("marina_lake_shore_boardwalk") as Node3D
 	var coast_spawn_ok := (
-		coast_parent.get_child_count() == 4
+		coast_parent.get_child_count() == 5
 		and coast_ids.has("marina_waterfront_park_main")
 		and coast_ids.has("marina_modern_fountain")
+		and coast_ids.has("marina_fountain_water_effects")
 		and coast_ids.has("marina_lake_shore_boardwalk")
 		and fountain_instance != null
+		and fountain_effects_instance != null
 		and shoreline_instance != null
 		and park_instance != null
 		and is_equal_approx(park_instance.scale.x, 0.85)
@@ -374,7 +377,17 @@ func _ready() -> void:
 			and bridge_max_y >= 15.0
 		)
 
-	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok
+	var metro_source := FileAccess.get_file_as_string("res://scenes/world/chunks/metro_center.tscn")
+	var bridge_marker := '[node name="FuturisticBridge_Main"'
+	var bridge_start := metro_source.find(bridge_marker)
+	var bridge_end := metro_source.find("\n[node ", bridge_start + 1)
+	var bridge_node_block := metro_source.substr(bridge_start, bridge_end - bridge_start) if bridge_start >= 0 and bridge_end > bridge_start else ""
+	var bridge_transform_ok := (
+		bridge_node_block.contains("position = Vector3(0, 0, -92)")
+		and bridge_node_block.contains("rotation_degrees = Vector3(0, 0, 0)")
+		and bridge_node_block.contains("scale = Vector3(0.85, 0.85, 0.85)")
+	)
+	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok and bridge_transform_ok
 	if bridge_runtime_ok:
 		var bridge_probe := bridge_wrapper.instantiate()
 		add_child(bridge_probe)
@@ -388,6 +401,7 @@ func _ready() -> void:
 			and roadway_collision.get_faces().size() == 2688
 			and collision_bodies.size() == 1
 			and bool(bridge_probe.call("has_driveable_collision"))
+			and str(bridge_probe.get("model_path")) == "res://assets/world/futuristic_bridge_v5_v2.glb"
 		)
 		bridge_probe.queue_free()
 	if bridge_runtime_ok:
