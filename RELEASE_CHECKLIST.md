@@ -26,7 +26,7 @@ keytool -genkeypair -v -keystore speed-storm-release.jks -alias speed_storm \
 - [ ] Drive the urban/coastal/countryside loop in both directions.
 - [ ] Drive the mountain branch and verify road/terrain collision at every chunk boundary.
 - [ ] Verify lake shoreline, fountain, waterfall and generated terrain on device.
-- [ ] Verify bridge V3 only after import and collision QA; V2 remains active until then.
+- [ ] Verify the approved Bridge V5 lower-roadway collision and both ground-level approach ramps after import; do not alter its model, placement or collision baseline during unrelated integration work.
 - [ ] Verify English and Arabic translations, RTL layout, safe-area insets and screen orientation.
 - [ ] Verify pause/resume, save persistence and recovery.
 - [ ] Run a 30-minute thermal and memory soak test across all three zones.

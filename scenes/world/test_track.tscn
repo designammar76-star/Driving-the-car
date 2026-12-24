@@ -1,6 +1,6 @@
 [gd_scene load_steps=11 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/vehicles/aether_gt_sedan.glb" id="1_car"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/futuristic_hypercar_v2.glb" id="1_car"]
 [ext_resource type="Script" path="res://src/physics/aether_vehicle_controller.gd" id="2_phys"]
 [ext_resource type="Script" path="res://src/physics/vehicle_camera_rig.gd" id="3_cam"]
 [ext_resource type="Script" path="res://src/audio/vehicle_audio_synth.gd" id="4_aud"]
