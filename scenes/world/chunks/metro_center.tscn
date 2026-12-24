@@ -59,9 +59,10 @@ transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -62, 0, -56)
 transform = Transform3D(-0.78, 0, 0, 0, 0.78, 0, 0, 0, -0.78, 66, 0, -78)
 
 [node name="FuturisticBridge_Main" parent="." instance=ExtResource("2_brg")]
+# The current V5 GLB is authored along local X; preserve the approved placement.
 position = Vector3(0, 0, -92)
-rotation_degrees = Vector3(0, 90, 0)
-scale = Vector3(0.75, 0.75, 0.75)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.85, 0.85, 0.85)
 
 [node name="WaterfrontPark" parent="." instance=ExtResource("4_prk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, 16)
