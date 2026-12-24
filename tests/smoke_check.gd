@@ -175,7 +175,7 @@ func _ready() -> void:
 	var spawned_state: Dictionary = loader_probe.get("_spawned_nodes")
 	var spawn_ok := test_parent.get_child_count() == 1 and spawned_state.has("metro_north")
 
-	# Verify the four authored marina landmarks are actually instantiated in the
+	# Verify the five authored marina landmarks are actually instantiated in the
 	# correct streamed chunk, not merely present as files in the project.
 	var coast_parent := Node3D.new()
 	loader_probe.call("spawn_for_chunk", "coast_marina", coast_parent)
