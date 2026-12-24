@@ -87,6 +87,18 @@
       "id": "marina_modern_fountain",
       "region": "coastline",
       "chunk": "coast_marina",
+      "model": "res://assets/world/modern_fountain.glb",
+      "position": [
+        76,
+        0,
+        0
+      ],
+      "rotation_y_deg": 0
+    },
+    {
+      "id": "marina_fountain_water_effects",
+      "region": "coastline",
+      "chunk": "coast_marina",
       "model": "res://scenes/world/landmarks/modern_fountain.tscn",
       "position": [
         76,
