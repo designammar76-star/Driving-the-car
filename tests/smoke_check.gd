@@ -239,59 +239,7 @@ func _ready() -> void:
 	ridge_parent.free()
 	loader_probe.free()
 
-	# 7. The V5 bridge adapter must load the current GLB and build collision
-	# from the matching lower-roadway data without changing the authored axis.
-	var bridge_scene_path := "res://scenes/world/landmarks/driveable_bridge_v5.tscn"
-	var bridge_model_path := "res://assets/world/futuristic_bridge_v5_v2.glb"
-	var bridge_data_path := "res://assets/collision/futuristic_bridge_v5_roadway.json"
-	var bridge_scene := load(bridge_scene_path) as PackedScene
-	var bridge_collision_value: Variant = JSON.parse_string(FileAccess.get_file_as_string(bridge_data_path))
-	var bridge_collision_data_ok := false
-	if typeof(bridge_collision_value) == TYPE_DICTIONARY:
-		var bridge_collision_data: Dictionary = bridge_collision_value
-		var bridge_vertices: Array = bridge_collision_data.get("vertices", [])
-		var bridge_indices: Array = bridge_collision_data.get("indices", [])
-		var bridge_indices_ok := not bridge_vertices.is_empty() and bridge_indices.size() >= 3 and posmod(bridge_indices.size(), 3) == 0
-		for index_value in bridge_indices:
-			var vertex_index := int(index_value)
-			if vertex_index < 0 or vertex_index >= bridge_vertices.size():
-				bridge_indices_ok = false
-				break
-		bridge_collision_data_ok = (
-			int(bridge_collision_data.get("version", 0)) == 1
-			and str(bridge_collision_data.get("source", "").trim_prefix("res://")) == bridge_model_path.trim_prefix("res://")
-			and str(bridge_collision_data.get("mesh", "")) == "Lower_Roadway_Asphalt"
-			and bridge_indices_ok
-		)
-	var bridge_runtime_ok := false
-	if bridge_scene != null and ResourceLoader.exists(bridge_model_path):
-		var bridge_probe := bridge_scene.instantiate() as Node3D
-		if bridge_probe != null:
-			add_child(bridge_probe)
-			bridge_runtime_ok = (
-				str(bridge_probe.get("model_path")) == bridge_model_path
-				and bridge_probe.has_method("has_driveable_collision")
-				and bool(bridge_probe.call("has_driveable_collision"))
-				and int(bridge_probe.call("get_collision_triangle_count")) > 0
-			)
-			bridge_probe.queue_free()
-	var metro_source := FileAccess.get_file_as_string("res://scenes/world/chunks/metro_center.tscn")
-	var bridge_marker := '[node name="FuturisticBridge_Main"'
-	var bridge_start := metro_source.find(bridge_marker)
-	var bridge_end := metro_source.find("\n[node ", bridge_start + 1)
-	var bridge_node_block := metro_source.substr(bridge_start, bridge_end - bridge_start) if bridge_start >= 0 and bridge_end > bridge_start else ""
-	var bridge_axis_ok := (
-		bridge_node_block.contains("position = Vector3(0, 0, -92)")
-		and bridge_node_block.contains("rotation_degrees = Vector3(0, 0, 0)")
-		and bridge_node_block.contains("scale = Vector3(0.85, 0.85, 0.85)")
-	)
-	if bridge_scene != null and bridge_collision_data_ok and bridge_runtime_ok and bridge_axis_ok:
-		passed += 1
-	else:
-		push_error("SMOKE FAIL: V5 bridge asset, collision adapter or approved axis alignment")
-		failed += 1
-
-	# 8. Inspect the world scene wiring without instantiating its imported GLB
+	# 7. Inspect the world scene wiring without instantiating its imported GLB
 	# meshes in the headless dummy renderer.
 	var world_scene := load("res://scenes/world/metropolis_world.tscn") as PackedScene
 	var scene_wiring_ok := false
@@ -429,7 +377,17 @@ func _ready() -> void:
 			and bridge_max_y >= 15.0
 		)
 
-	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok
+	var metro_source := FileAccess.get_file_as_string("res://scenes/world/chunks/metro_center.tscn")
+	var bridge_marker := '[node name="FuturisticBridge_Main"'
+	var bridge_start := metro_source.find(bridge_marker)
+	var bridge_end := metro_source.find("\n[node ", bridge_start + 1)
+	var bridge_node_block := metro_source.substr(bridge_start, bridge_end - bridge_start) if bridge_start >= 0 and bridge_end > bridge_start else ""
+	var bridge_transform_ok := (
+		bridge_node_block.contains("position = Vector3(0, 0, -92)")
+		and bridge_node_block.contains("rotation_degrees = Vector3(0, 0, 0)")
+		and bridge_node_block.contains("scale = Vector3(0.85, 0.85, 0.85)")
+	)
+	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok and bridge_transform_ok
 	if bridge_runtime_ok:
 		var bridge_probe := bridge_wrapper.instantiate()
 		add_child(bridge_probe)
@@ -443,6 +401,7 @@ func _ready() -> void:
 			and roadway_collision.get_faces().size() == 2688
 			and collision_bodies.size() == 1
 			and bool(bridge_probe.call("has_driveable_collision"))
+			and str(bridge_probe.get("model_path")) == "res://assets/world/futuristic_bridge_v5_v2.glb"
 		)
 		bridge_probe.queue_free()
 	if bridge_runtime_ok:
