@@ -42,7 +42,7 @@ static func create_default_save() -> Dictionary:
 		"settings": {
 			"graphics_preset": "MEDIUM",
 			"fps_cap": 30,
-			"steering_mode": "TOUCH",
+			"steering_mode": "WHEEL",
 			"steering_sensitivity": 1.0,
 			"driving_mode": "SPORT",
 			"language": "en",
