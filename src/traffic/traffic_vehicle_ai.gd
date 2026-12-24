@@ -7,6 +7,7 @@ var lane_x: float = 4.2
 var direction_z: float = -1.0
 var _active: bool = true
 var _player_ref: Node3D = null
+var active_radius_m: float = 190.0
 
 func configure(p_lane_x: float, p_dir_z: float, p_speed: float, p_player: Node3D) -> void:
 	lane_x = p_lane_x
@@ -18,6 +19,13 @@ func configure(p_lane_x: float, p_dir_z: float, p_speed: float, p_player: Node3D
 func _process(delta: float) -> void:
 	if not _active:
 		return
+	if _player_ref != null and is_instance_valid(_player_ref):
+		var distance_sq := global_position.distance_squared_to(_player_ref.global_position)
+		var should_render := distance_sq <= active_radius_m * active_radius_m
+		if visible != should_render:
+			visible = should_render
+		if not should_render:
+			return
 	var target_speed := cruise_speed_mps
 
 	# Simple headway check against player to avoid rear-ending

@@ -109,12 +109,12 @@ func _update_streaming(world_position: Vector3, immediate: bool) -> void:
 			if scene_path.is_empty():
 				push_error("WorldStreamer: empty scene path for chunk %s" % key)
 				continue
-			if immediate:
+			if immediate and dx == 0 and dz == 0:
 				var packed := load(scene_path) as PackedScene
 				if packed != null:
 					_instantiate_chunk(key, packed)
 				else:
-					push_error("WorldStreamer: failed to load chunk scene %s" % scene_path)
+					push_error("WorldStreamer: failed to load spawn chunk scene %s" % scene_path)
 			else:
 				var request_result := ResourceLoader.load_threaded_request(scene_path)
 				if request_result == OK:

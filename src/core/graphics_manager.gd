@@ -10,7 +10,7 @@ const PRESETS := {
 		"shadow_enabled": false,
 		"target_fps": 30,
 		"view_distance": 350.0,
-		"max_traffic": 8
+		"max_traffic": 4
 	},
 	"MEDIUM": {
 		"render_scale": 0.90,
@@ -19,7 +19,7 @@ const PRESETS := {
 		"shadow_enabled": true,
 		"target_fps": 30,
 		"view_distance": 600.0,
-		"max_traffic": 16
+		"max_traffic": 8
 	},
 	"HIGH": {
 		"render_scale": 1.00,
@@ -28,7 +28,7 @@ const PRESETS := {
 		"shadow_enabled": true,
 		"target_fps": 60,
 		"view_distance": 950.0,
-		"max_traffic": 24
+		"max_traffic": 12
 	}
 }
 
