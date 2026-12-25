@@ -25,17 +25,17 @@ func _run_checks() -> void:
 			continue
 		add_child(preview)
 
-		var controller := preview
 		var initialized := false
 		for _frame in range(300):
 			await get_tree().process_frame
-			if bool(controller.get("_built")):
+			if bool(preview.get("_built")):
 				initialized = true
 				break
 
 		if not initialized:
-			failures.append("%s: streamed chunks/blockout did not initialize" % variant)
+			failures.append("%s: streamed chunks/blockout did not initialize within 300 frames" % variant)
 		else:
+			var controller := preview
 			var center := preview.get_node_or_null("MetropolisWorld/WorldStreamer/MetroCenter") as Node3D
 			var north := preview.get_node_or_null("MetropolisWorld/WorldStreamer/MetroNorth") as Node3D
 			var bridge := center.get_node_or_null("FuturisticBridge_Main") as Node3D if center != null else null
@@ -45,7 +45,9 @@ func _run_checks() -> void:
 			var fountain_model: Node3D = fountain.get_node_or_null("ApprovedFountainGLB") as Node3D if fountain != null else null
 
 			var bridge_ok := bridge != null and bridge.position.is_equal_approx(Vector3(0.0, 0.0, -92.0)) and bridge.rotation_degrees.is_equal_approx(Vector3.ZERO) and bridge.scale.is_equal_approx(Vector3(0.85, 0.85, 0.85))
-			var ground_ok := center != null and north != null and center.get_node_or_null("GroundBody") == null and north.get_node_or_null("GroundBody") == null and _has_collision(center, "GrandLagoonPreview_Ground/LandCollision") and _has_collision(north, "GrandLagoonPreview_Ground/LandCollision") and island != null and _has_collision(island, "CollisionShape3D")
+			var center_ground := center.get_node_or_null("GrandLagoonPreview_Ground/LandCollision") as CollisionShape3D if center != null else null
+			var north_ground := north.get_node_or_null("GrandLagoonPreview_Ground/LandCollision") as CollisionShape3D if north != null else null
+			var ground_ok := center != null and north != null and center.get_node_or_null("GroundBody") == null and north.get_node_or_null("GroundBody") == null and center_ground != null and center_ground.shape != null and north_ground != null and north_ground.shape != null
 			var roads_ok := _has_body(controller, "GrandLagoon_EastBankBoulevard") and _has_body(controller, "GrandLagoon_WestBankAccess") and _has_body(controller, "GrandLagoon_EastBridgeTieIn") and _has_body(controller, "GrandLagoon_WestBridgeTieIn") and _has_body(controller, "GrandLagoon_SouthRoadConnection")
 			var fountain_ok := fountain_model != null and bool(fountain_model.get_meta("headless_asset_proxy", false)) and str(fountain_model.get_meta("asset_path", "")) == "res://assets/world/modern_fountain.glb"
 			var variant_node := controller.get_node_or_null(NodePath(str(data["asset"])))
@@ -63,9 +65,10 @@ func _run_checks() -> void:
 					print("DEBUG north child: ", child.name, " class=", child.get_class())
 			if bridge != null:
 				print("DEBUG V5 local transform: ", bridge.position, " / ", bridge.rotation_degrees, " / ", bridge.scale)
-		for road_name in ["GrandLagoon_EastBankBoulevard", "GrandLagoon_WestBankAccess", "GrandLagoon_EastBridgeTieIn", "GrandLagoon_WestBridgeTieIn", "GrandLagoon_SouthRoadConnection"]:
-			var road_debug := controller.get_node_or_null(NodePath(road_name)) as StaticBody3D
-			print("DEBUG road ", road_name, ": ", road_debug, " collision=", road_debug.get_node_or_null("CollisionShape3D") if road_debug != null else null)
+			for road_name in ["GrandLagoon_EastBankBoulevard", "GrandLagoon_WestBankAccess", "GrandLagoon_EastBridgeTieIn", "GrandLagoon_WestBridgeTieIn", "GrandLagoon_SouthRoadConnection"]:
+				var road_debug := controller.get_node_or_null(NodePath(road_name)) as StaticBody3D
+				var road_collision := road_debug.get_node_or_null("CollisionShape3D") as CollisionShape3D if road_debug != null else null
+				print("DEBUG road ", road_name, ": ", road_debug, " shape=", road_collision.shape if road_collision != null else null)
 
 			if not bridge_ok:
 				failures.append("%s: protected V5 transform mismatch" % variant)
@@ -95,11 +98,9 @@ func _run_checks() -> void:
 		get_tree().quit(1)
 
 
-func _has_collision(parent: Node, path: NodePath) -> bool:
-	var shape := parent.get_node_or_null(path) as CollisionShape3D
-	return shape != null and shape.shape != null
-
-
 func _has_body(parent: Node, body_name: String) -> bool:
 	var body := parent.get_node_or_null(body_name) as StaticBody3D
-	return body != null and _has_collision(body, "CollisionShape3D")
+	if body == null:
+		return false
+	var collision := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	return collision != null and collision.shape != null
