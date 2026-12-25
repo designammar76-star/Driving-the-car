@@ -312,7 +312,10 @@ func _move_chunk_child(chunk: Node3D, child_name: String, target_local_position:
 	if child == null:
 		return
 	if _relocated_sources.has(child_name):
-		_remove_child(chunk, child_name)
+		if child_name == "central_apex_tower_north":
+			_hide_preview_source(child)
+		else:
+			_remove_child(chunk, child_name)
 		return
 
 	var duplicate := child.duplicate() as Node3D
@@ -322,14 +325,31 @@ func _move_chunk_child(chunk: Node3D, child_name: String, target_local_position:
 
 	var original_transform := child.global_transform
 	var target_global_position := chunk.to_global(target_local_position)
-	chunk.remove_child(child)
-	child.queue_free()
+	if child_name == "central_apex_tower_north":
+		# LandmarkLoader owns this node. Keep its source instance alive and hidden
+		# so its chunk lifecycle and day/night registry remain valid.
+		_hide_preview_source(child)
+	else:
+		chunk.remove_child(child)
+		child.queue_free()
 
 	duplicate.name = child_name + "__GrandLagoonRelocated"
 	add_child(duplicate)
 	duplicate.global_transform = original_transform
 	duplicate.global_position = target_global_position
 	_relocated_sources[child_name] = true
+
+
+func _hide_preview_source(node: Node) -> void:
+	if node is Node3D:
+		(node as Node3D).visible = false
+	if node is CollisionObject3D:
+		(node as CollisionObject3D).collision_layer = 0
+		(node as CollisionObject3D).collision_mask = 0
+	if node is CollisionShape3D:
+		(node as CollisionShape3D).disabled = true
+	for child in node.get_children():
+		_hide_preview_source(child)
 
 
 func _build_bank_roads() -> void:

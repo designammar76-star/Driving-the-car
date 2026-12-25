@@ -53,6 +53,20 @@ func _run_checks() -> void:
 			var moved_ok := controller.get_node_or_null("central_apex_tower_north__GrandLagoonRelocated") != null
 			var width_ok := absf(float(controller.call("_lake_half_width", -92.0)) * 2.0 - 210.35) < 0.5 and water != null and water.mesh != null
 
+			print("GRAND LAGOON DEBUG ", variant)
+			print("DEBUG chunks: center=", center, " north=", north)
+			if center != null:
+				for child in center.get_children():
+					print("DEBUG center child: ", child.name, " class=", child.get_class())
+			if north != null:
+				for child in north.get_children():
+					print("DEBUG north child: ", child.name, " class=", child.get_class())
+			if bridge != null:
+				print("DEBUG V5 local transform: ", bridge.position, " / ", bridge.rotation_degrees, " / ", bridge.scale)
+		for road_name in ["GrandLagoon_EastBankBoulevard", "GrandLagoon_WestBankAccess", "GrandLagoon_EastBridgeTieIn", "GrandLagoon_WestBridgeTieIn", "GrandLagoon_SouthRoadConnection"]:
+			var road_debug := controller.get_node_or_null(NodePath(road_name)) as StaticBody3D
+			print("DEBUG road ", road_name, ": ", road_debug, " collision=", road_debug.get_node_or_null("CollisionShape3D") if road_debug != null else null)
+
 			if not bridge_ok:
 				failures.append("%s: protected V5 transform mismatch" % variant)
 			if not ground_ok:

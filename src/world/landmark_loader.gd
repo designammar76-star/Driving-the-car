@@ -114,8 +114,10 @@ func despawn_for_chunk(chunk_id: String) -> void:
 		return
 	var spawned: Array = _spawned_nodes[chunk_id]
 	for node_value in spawned:
+		if not is_instance_valid(node_value):
+			continue
 		var node := node_value as Node3D
-		if is_instance_valid(node):
+		if node != null:
 			node.queue_free()
 	_spawned_nodes.erase(chunk_id)
 
@@ -123,12 +125,19 @@ func despawn_for_chunk(chunk_id: String) -> void:
 func _on_time_of_day_changed(hour: float) -> void:
 	var is_night := (hour >= 19.0 or hour < 6.0)
 	var target_energy := night_emission_energy if is_night else day_emission_energy
-	for chunk_value in _spawned_nodes.values():
-		var chunk_nodes: Array = chunk_value
+	for chunk_id_value in _spawned_nodes.keys():
+		var chunk_id := str(chunk_id_value)
+		var chunk_nodes: Array = _spawned_nodes[chunk_id]
+		var valid_nodes: Array[Node3D] = []
 		for node_value in chunk_nodes:
+			if not is_instance_valid(node_value):
+				continue
 			var root_node := node_value as Node3D
-			if is_instance_valid(root_node):
-				_update_emissive_recursive(root_node, target_energy)
+			if root_node == null:
+				continue
+			valid_nodes.append(root_node)
+			_update_emissive_recursive(root_node, target_energy)
+		_spawned_nodes[chunk_id] = valid_nodes
 
 
 func _update_emissive_recursive(node: Node, energy: float) -> void:
