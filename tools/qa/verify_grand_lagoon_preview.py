@@ -45,6 +45,9 @@ check("V5_wrapper", 'path="res://scenes/world/landmarks/driveable_bridge_v5.tscn
 check("V5_script", 'path="res://src/world/driveable_bridge_v5.gd"' in wrapper and "futuristic_bridge_v5_v2.glb" in bridge_script, "wrapper resolves the approved GLB")
 check("V5_transform", "position = Vector3(0, 0, -92)" in metro and "rotation_degrees = Vector3(0, 0, 0)" in metro and "scale = Vector3(0.85, 0.85, 0.85)" in metro, "protected transform unchanged")
 
+legacy_v2_asset = ROOT / "assets/world" / ("futuristic_bridge_" + "v2.glb")
+check("legacy_V2_asset_removed", not legacy_v2_asset.exists(), "obsolete V2 bridge model must not be tracked in the active project")
+
 values = {name: float(value) for name, value in re.findall(r"const (LAKE_START_Z|LAKE_END_Z|LAKE_MAX_HALF_WIDTH|LAKE_SURFACE_Y|BRIDGE_CROSSING_Z) := (-?[0-9.]+)", controller)}
 expected = {"LAKE_START_Z": -365.0, "LAKE_END_Z": -12.0, "LAKE_MAX_HALF_WIDTH": 120.0, "LAKE_SURFACE_Y": -0.08, "BRIDGE_CROSSING_Z": -92.0}
 check("preview_footprint", values == expected, str(values))
@@ -68,10 +71,14 @@ check("production_scene", 'run/main_scene="res://scenes/ui/main_menu.tscn"' in p
 regions = json.loads(read("data/world/regions.json"))
 chunk_map = {str(chunk.get("id", "")): (int(chunk.get("gx", 0)), int(chunk.get("gz", 0))) for region in regions.get("regions", []) for chunk in region.get("chunks", [])}
 check("affected_chunks", chunk_map.get("metro_center") == (0, 0) and chunk_map.get("metro_north") == (0, -1), "the planned lake spans MetroCenter and MetroNorth")
+check("mountain_regions_preserved", chunk_map.get("mountain_pass") == (-2, 0) and chunk_map.get("mountain_ridge") == (-2, -1), "mountain pass and ridge remain registered in the world map")
 
 design = json.loads(read("data/world/world_design.json"))
 bridge = design.get("bridge", {})
-check("bridge_metadata", bridge.get("position") == [0, 0, -92] and bridge.get("rotation_y_deg") == 0 and bridge.get("scale") == 0.85 and bridge.get("world_roadway_axis") == "X", "design metadata matches live V5 scene")
+check("bridge_metadata", bridge.get("asset") == "res://assets/world/futuristic_bridge_v5_v2.glb" and bridge.get("scene") == "res://scenes/world/landmarks/driveable_bridge_v5.tscn" and bridge.get("position") == [0, 0, -92] and bridge.get("rotation_y_deg") == 0 and bridge.get("scale") == 0.85 and bridge.get("world_roadway_axis") == "X", "design metadata points only to the protected V5 bridge and matches its live scene")
+
+check("A_B_branch_gate", "github.ref == 'refs/heads/feature/v12-complete-integration' || (github.ref == 'refs/heads/main' && inputs.preview_variant == 'production')" in android and "Enforce A/B source and scene lineage" in android, "A/B exports are blocked on main and require the active integration branch")
+check("build_provenance", "Record APK source provenance" in android and "GITHUB_SHA" in android and "build/out/build-info.txt" in android, "every APK artifact records variant, branch and commit")
 
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + f" {name}: {detail}")
