@@ -62,7 +62,7 @@ Derived world values, using the scene transform:
 - Ramp endpoint positions: approximately (-141.1, 0, -92) and (+141.1, 0, -92).
 - The endpoints extend about 16.1 m beyond the nominal east/west edges of `metro_center`, inside the adjacent `metro_west` and `metro_east` chunk footprints.
 
-**Stale metadata found:** `data/world/world_design.json` still described the bridge as Y-rotated 90 degrees with scale 0.75 and Z bounds [-216.5, 32.5]. Those values describe the earlier orientation and conflict with the live scene. The metadata correction is tracked separately; do not use those old Z bounds for placement.
+**Metadata correction completed:** `data/world/world_design.json` was updated to match the live scene: rotation 0 degrees, scale 0.85, roadway axis X, world X bounds approximately [-141.1, 141.1] m, and Z center -92 m. The previous 90-degree/0.75/Z-bound values are no longer the documented baseline.
 
 **Protection:** do not alter the V5 GLB, wrapper scene, script, placement, rotation, scale, or lower-roadway collision as part of lake/road redesign.
 
@@ -132,6 +132,7 @@ The V5 ramp endpoints are at Z=-92 and X≈±141.1. The current authored road st
 - [x] Derived chunk centers and bounds from the region manifest and streamer formula.
 - [x] Derived current lake and landmark global positions from the owning chunk origin.
 - [x] Read the live V5 placement from `metro_center.tscn`.
+- [x] Correct the stale bridge transform metadata in `data/world/world_design.json`.
 - [x] Inspected the three supplied lake concept images.
 - [x] Calculated the current bridge-to-lake center distance.
 - [ ] Measure actual imported shoreline/boardwalk GLB bounds.
