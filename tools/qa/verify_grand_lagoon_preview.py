@@ -61,7 +61,7 @@ check("bridge_crossing_width", 210.0 <= width <= 211.0, f"{width:.2f} m")
 check("fountain_model_mount", '"res://assets/world/modern_fountain.glb"' in controller and "ApprovedFountainGLB" in controller, "controller explicitly mounts approved GLB on Android")
 check("runtime_test_wiring", bool(runtime_test) and "grand_lagoon_preview_check.tscn" in android and "grand_lagoon_preview_check.tscn" in qa, "Godot runtime test is wired into both workflows")
 check("static_preflight_wiring", "verify_grand_lagoon_preview.py" in android and "verify_grand_lagoon_preview.py" in qa, "static preflight is wired")
-check("android_manual_only", re.search(r"(?m)^on:\s*\n\s+workflow_dispatch:", android) is not None and re.search(r"(?m)^  push:", android) is None, "Android APK workflow remains manual-only")
+check("android_manual_only", re.search(r"(?m)^on:\s*$", android) is not None and re.search(r"(?m)^  workflow_dispatch:\s*$", android) is not None and re.search(r"(?m)^  (?:push|pull_request):", android) is None, "Android APK workflow remains manual-only")
 check("preview_export_choices", all(token in android for token in ("production", "- A", "- B")), "manual workflow offers production/A/B")
 check("production_scene", 'run/main_scene="res://scenes/ui/main_menu.tscn"' in project, "project main scene remains production menu")
 

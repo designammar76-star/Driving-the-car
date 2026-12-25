@@ -255,6 +255,7 @@ func _build_island_and_fountain() -> void:
 	# In headless QA keep the fountain GPU particles disabled and validate that
 	# both referenced production resources exist. Android preview instantiates both.
 	var fountain := Node3D.new()
+	var fountain_model: Node3D = null
 	fountain.name = "GrandLagoon_ApprovedFountain"
 	fountain.position = Vector3(0.0, 0.28, -188.0)
 	if DisplayServer.get_name() != "headless":
@@ -264,7 +265,7 @@ func _build_island_and_fountain() -> void:
 			push_error("GrandLagoonPreview: approved fountain resources are missing")
 			return
 		fountain = controller_scene.instantiate() as Node3D
-		var fountain_model := fountain_model_scene.instantiate() as Node3D
+		fountain_model = fountain_model_scene.instantiate() as Node3D
 		if fountain == null or fountain_model == null:
 			push_error("GrandLagoonPreview: fountain resources must have Node3D roots")
 			return
@@ -275,7 +276,7 @@ func _build_island_and_fountain() -> void:
 	else:
 		fountain.set_meta("headless_asset_proxy", true)
 		fountain.set_meta("controller_scene", FOUNTAIN_SCENE)
-		var fountain_model := Node3D.new()
+		fountain_model = Node3D.new()
 		fountain_model.name = "ApprovedFountainGLB"
 		fountain_model.set_meta("headless_asset_proxy", true)
 		fountain_model.set_meta("asset_path", FOUNTAIN_GLB)
