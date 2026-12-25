@@ -3,7 +3,7 @@ name: SPEED STORM Godot QA (no APK export)
 on:
   workflow_dispatch:
   push:
-    branches: [ fix/v5-bridge-scene-and-ci ]
+    branches: [ fix/v5-bridge-scene-and-ci, feature/v12-complete-integration ]
   pull_request:
     branches: [ main ]
 
