@@ -68,27 +68,49 @@
       "Glass_Balustrades"
     ],
     "chunk": "metro_center",
-    "position": [0, 0, -92],
-    "rotation_y_deg": 90,
-    "scale": 0.75,
+    "position": [
+      0,
+      0,
+      -92
+    ],
+    "rotation_y_deg": 0,
+    "scale": 0.85,
     "roadway_local_bounds_m": {
-      "x": [-166.0, 166.0],
-      "y": [0.0, 16.15]
+      "x": [
+        -166,
+        166
+      ],
+      "y": [
+        0,
+        16.15
+      ]
     },
-    "ground_level_ramp_endpoints_local_y_m": [0.0, 0.0],
-    "world_roadway_z_bounds_m": [-216.5, 32.5],
+    "ground_level_ramp_endpoints_local_y_m": [
+      0,
+      0
+    ],
     "side_ramps": "authored lower-roadway mesh includes both descending approaches, terminating at ground level",
     "collision_validation": "450 source vertices and 896 triangles; collision includes both ramps and excludes upper garden deck",
-    "validation_status": "Godot import, collision generation and authored ground-level ramp geometry passed; Android high-speed crossing pending",
+    "validation_status": "Live metro_center scene transform: position [0,0,-92], rotation [0,0,0], uniform scale 0.85; local X roadway spans approximately world X [-141.1,141.1]. Godot import and collision generation passed; Android high-speed crossing remains pending.",
     "secondary_driveable_bridge": {
       "status": "pending_distinct_asset_selection",
       "note": "Do not reuse the faulty V2 deck as a completed second driveable bridge."
-    }
+    },
+    "world_roadway_axis": "X",
+    "world_roadway_x_bounds_m": [
+      -141.1,
+      141.1
+    ],
+    "world_roadway_z_center_m": -92
   },
   "lake": {
     "type": "natural_irregular_hybrid",
     "shoreline": "res://assets/world/lake_shore_v2.glb",
-    "shoreline_placement": [76, 0, -16],
+    "shoreline_placement": [
+      76,
+      0,
+      -16
+    ],
     "water_effect": "shader_driven",
     "fountain": "res://assets/world/modern_fountain.glb",
     "fountain_scene": "res://scenes/world/landmarks/modern_fountain.tscn"
