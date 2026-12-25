@@ -6,6 +6,8 @@
 
 The current execution baseline is indexed in [SPEED_STORM_CURRENT_PLAN.md](SPEED_STORM_CURRENT_PLAN.md). Detailed implementation contracts:
 - [World environment, lake and roads](WORLD_ENVIRONMENT_PLAN.md)
+- [GRAND LAGOON master plan](world/GRAND_LAGOON_MASTER_PLAN.md)
+- [GRAND LAGOON A/B previews](world/GRAND_LAGOON_PHASE2_BLOCKOUT.md)
 - [Unified physics architecture](UNIFIED_PHYSICS_PLAN.md)
 - [Asset pipeline, performance and QA](ASSET_PIPELINE_QA_PLAN.md)
 

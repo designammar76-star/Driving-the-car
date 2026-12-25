@@ -1,8 +1,18 @@
 name: Build SPEED STORM Android APK
 
 on:
-  # APK export is intentionally manual until the release gate is approved.
+  # APK export remains manual-only; choose production or a preview startup scene.
   workflow_dispatch:
+    inputs:
+      preview_variant:
+        description: "APK startup scene"
+        type: choice
+        options:
+          - production
+          - A
+          - B
+        default: production
+        required: true
 
 permissions:
   contents: read
@@ -68,6 +78,13 @@ jobs:
           test -s data/localization/translations.ar.translation
           godot --headless --editor --path . --quit
 
+      - name: Run GRAND LAGOON static preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/qa/verify_repository_integrity.py
+          python3 tools/qa/verify_grand_lagoon_preview.py
+
       - name: Run headless verification
         shell: bash
         run: |
@@ -81,18 +98,58 @@ jobs:
           # Run tests as project scenes so configured autoloads initialize first.
           godot --headless --path . res://tests/test_runner.tscn
           godot --headless --path . res://tests/smoke_check.tscn
+          godot --headless --path . res://tests/grand_lagoon_preview_check.tscn
 
       - name: Export ARM64 Debug APK
         shell: bash
+        env:
+          PREVIEW_VARIANT: ${{ inputs.preview_variant }}
         run: |
           set -euo pipefail
           mkdir -p build/out
-          godot --headless --path . --export-debug "Android Debug ARM64" build/out/speed-storm-debug.apk
-          test -s build/out/speed-storm-debug.apk
+          main_scene="res://scenes/ui/main_menu.tscn"
+          output_apk="build/out/speed-storm-debug.apk"
+          case "$PREVIEW_VARIANT" in
+            production) ;;
+            A)
+              main_scene="res://scenes/world/previews/grand_lagoon_preview_a.tscn"
+              output_apk="build/out/speed-storm-grand-lagoon-a.apk"
+              ;;
+            B)
+              main_scene="res://scenes/world/previews/grand_lagoon_preview_b.tscn"
+              output_apk="build/out/speed-storm-grand-lagoon-b.apk"
+              ;;
+            *)
+              echo "Unsupported preview variant: $PREVIEW_VARIANT" >&2
+              exit 1
+              ;;
+          esac
+          if [ "$PREVIEW_VARIANT" != "production" ]; then
+            backup="$(mktemp)"
+            cp project.godot "$backup"
+            restore_project() {
+              cp "$backup" project.godot
+              rm -f "$backup"
+            }
+            trap restore_project EXIT
+            python3 - "$main_scene" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+          path = Path("project.godot")
+          source = path.read_text(encoding="utf-8")
+          source, count = re.subn(r'(?m)^run/main_scene=.*$', f'run/main_scene="{sys.argv[1]}"', source)
+          if count != 1:
+              raise SystemExit(f"Expected one main-scene setting, found {count}")
+          path.write_text(source, encoding="utf-8")
+          PY
+          fi
+          godot --headless --path . --export-debug "Android Debug ARM64" "$output_apk"
+          test -s "$output_apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: speed-storm-debug-apk
-          path: build/out/speed-storm-debug.apk
+          name: ${{ inputs.preview_variant == 'production' && 'speed-storm-debug-apk' || format('speed-storm-grand-lagoon-{0}-apk', inputs.preview_variant) }}
+          path: build/out/*.apk
           if-no-files-found: error
