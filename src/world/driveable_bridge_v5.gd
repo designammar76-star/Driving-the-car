@@ -2,13 +2,21 @@ extends Node3D
 ## V5 bridge runtime repair: map asphalt markings along the roadway and build the
 ## live static collider from the exact imported lower-roadway mesh.
 
+const STAIRS_SOURCE_SHA256 := "84a00ae8e1092eb5fb42fc90419133cf86c0cbd5cc6ad97211f601fa92c5ba56"
+const STAIRS_VERTEX_COUNT := 2048
+const STAIRS_TRIANGLE_COUNT := 3072
+
 @export var model_path: String = "res://assets/world/futuristic_bridge_v5_v2.glb"
 @export var roadway_mesh_name: String = "Lower_Roadway_Asphalt"
 @export var collision_data_path: String = "res://assets/collision/futuristic_bridge_v5_roadway.json"
+@export var stairs_mesh_name: String = "Upper_Spiral_Stairs"
+@export var stairs_collision_data_path: String = "res://assets/collision/futuristic_bridge_v5_stairs.json"
 
 var _bridge_model: Node3D
 var _collision_created: bool = false
 var _collision_triangle_count: int = 0
+var _stairs_collision_created: bool = false
+var _stairs_collision_triangle_count: int = 0
 
 
 func _ready() -> void:
@@ -29,8 +37,11 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		_repair_roadway_material_and_uv()
 	_collision_created = _create_roadway_collision()
+	_stairs_collision_created = _create_pedestrian_stairs_collision()
 	if not _collision_created:
 		push_error("DriveableBridgeV5: lower roadway collision could not be created.")
+	if not _stairs_collision_created:
+		push_error("DriveableBridgeV5: pedestrian stairs collision could not be created.")
 
 
 func _repair_roadway_material_and_uv() -> void:
@@ -148,3 +159,89 @@ func has_driveable_collision() -> bool:
 
 func get_collision_triangle_count() -> int:
 	return _collision_triangle_count
+
+func _create_pedestrian_stairs_collision() -> bool:
+	if _bridge_model == null:
+		return false
+	var faces := PackedVector3Array()
+	if DisplayServer.get_name() != "headless":
+		var stairs := _bridge_model.find_child(stairs_mesh_name, true, false) as MeshInstance3D
+		if stairs == null or stairs.mesh == null:
+			push_error("DriveableBridgeV5: pedestrian stairs mesh '%s' was not found." % stairs_mesh_name)
+			return false
+		# Use only the authored spiral-stair submesh. The road/deck geometry and
+		# the approved bridge transform are deliberately left untouched.
+		var stairs_to_bridge := _bridge_model.global_transform.affine_inverse() * stairs.global_transform
+		var source_faces := stairs.mesh.get_faces()
+		if source_faces.size() != STAIRS_TRIANGLE_COUNT * 3:
+			push_error("DriveableBridgeV5: pedestrian stairs triangle data is unexpected (%d)." % source_faces.size())
+			return false
+		faces.resize(source_faces.size())
+		for i in range(source_faces.size()):
+			faces[i] = stairs_to_bridge * source_faces[i]
+	else:
+		# CI extracts this exact GLB submesh before running the headless smoke test.
+		if not FileAccess.file_exists(stairs_collision_data_path):
+			push_error("DriveableBridgeV5: headless stairs collision JSON missing: %s" % stairs_collision_data_path)
+			return false
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(stairs_collision_data_path))
+		if typeof(parsed) != TYPE_DICTIONARY:
+			push_error("DriveableBridgeV5: stairs collision JSON is invalid.")
+			return false
+		var data: Dictionary = parsed
+		if int(data.get("version", 0)) != 1 or str(data.get("mesh", "")) != stairs_mesh_name:
+			push_error("DriveableBridgeV5: stairs collision JSON identifies the wrong mesh.")
+			return false
+		if str(data.get("source", "").trim_prefix("res://")) != model_path.trim_prefix("res://"):
+			push_error("DriveableBridgeV5: stairs collision JSON source does not match the GLB.")
+			return false
+		if str(data.get("source_sha256", "")) != STAIRS_SOURCE_SHA256:
+			push_error("DriveableBridgeV5: stairs collision data was generated from a different GLB revision.")
+			return false
+		var vertices: Array = data.get("vertices", [])
+		var indices: Array = data.get("indices", [])
+		if (
+			vertices.size() != STAIRS_VERTEX_COUNT
+			or indices.size() != STAIRS_TRIANGLE_COUNT * 3
+			or int(data.get("vertex_count", 0)) != STAIRS_VERTEX_COUNT
+			or int(data.get("triangle_count", 0)) != STAIRS_TRIANGLE_COUNT
+		):
+			push_error("DriveableBridgeV5: stairs collision vertex/triangle counts are invalid.")
+			return false
+		faces.resize(indices.size())
+		for i in range(indices.size()):
+			var vi := int(indices[i])
+			if vi < 0 or vi >= vertices.size():
+				return false
+			var v: Variant = vertices[vi]
+			if typeof(v) != TYPE_ARRAY or v.size() < 3:
+				return false
+			faces[i] = Vector3(float(v[0]), float(v[1]), float(v[2]))
+
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	if shape.get_faces().size() != faces.size():
+		push_error("DriveableBridgeV5: pedestrian stairs collision face count mismatch.")
+		return false
+	var body := StaticBody3D.new()
+	body.name = "PedestrianStairsCollision"
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.set_meta("surface_grip", 1.0)
+	_bridge_model.add_child(body)
+	var collision := CollisionShape3D.new()
+	collision.name = "PedestrianStairsCollisionShape"
+	collision.shape = shape
+	body.add_child(collision)
+	_stairs_collision_triangle_count = int(faces.size() / 3)
+	return _stairs_collision_triangle_count == STAIRS_TRIANGLE_COUNT
+
+
+func has_pedestrian_stairs_collision() -> bool:
+	return _stairs_collision_created
+
+
+func get_pedestrian_stairs_collision_triangle_count() -> int:
+	return _stairs_collision_triangle_count
+

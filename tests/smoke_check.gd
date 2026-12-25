@@ -377,6 +377,33 @@ func _ready() -> void:
 			and bridge_max_y >= 15.0
 		)
 
+
+	var bridge_stairs_collision_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/collision/futuristic_bridge_v5_stairs.json"))
+	var bridge_stairs_data_ok := false
+	if typeof(bridge_stairs_collision_data) == TYPE_DICTIONARY:
+		var stairs_data: Dictionary = bridge_stairs_collision_data
+		var stairs_vertices: Array = stairs_data.get("vertices", [])
+		var stairs_indices: Array = stairs_data.get("indices", [])
+		var stairs_bounds_min: Array = stairs_data.get("bounds_min", [])
+		var stairs_bounds_max: Array = stairs_data.get("bounds_max", [])
+		bridge_stairs_data_ok = (
+			str(stairs_data.get("source", "")).trim_prefix("res://") == "assets/world/futuristic_bridge_v5_v2.glb"
+			and str(stairs_data.get("mesh", "")) == "Upper_Spiral_Stairs"
+			and str(stairs_data.get("source_sha256", "")) == "84a00ae8e1092eb5fb42fc90419133cf86c0cbd5cc6ad97211f601fa92c5ba56"
+			and int(stairs_data.get("vertex_count", 0)) == 2048
+			and int(stairs_data.get("triangle_count", 0)) == 3072
+			and stairs_vertices.size() == 2048
+			and stairs_indices.size() == 9216
+			and stairs_bounds_min.size() == 3
+			and stairs_bounds_max.size() == 3
+			and float(stairs_bounds_min[0]) <= -164.0
+			and float(stairs_bounds_max[0]) >= 164.0
+			and float(stairs_bounds_min[1]) <= 0.001
+			and float(stairs_bounds_max[1]) >= 23.5
+			and float(stairs_bounds_min[2]) <= -54.0
+			and float(stairs_bounds_max[2]) >= 54.0
+		)
+
 	var metro_source := FileAccess.get_file_as_string("res://scenes/world/chunks/metro_center.tscn")
 	var bridge_marker := '[node name="FuturisticBridge_Main"'
 	var bridge_start := metro_source.find(bridge_marker)
@@ -387,7 +414,7 @@ func _ready() -> void:
 		and bridge_node_block.contains("rotation_degrees = Vector3(0, 0, 0)")
 		and bridge_node_block.contains("scale = Vector3(0.85, 0.85, 0.85)")
 	)
-	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok and bridge_transform_ok
+	var bridge_runtime_ok := bridge_wrapper != null and bridge_data_ok and bridge_stairs_data_ok and bridge_transform_ok
 	if bridge_runtime_ok:
 		var bridge_probe := bridge_wrapper.instantiate()
 		add_child(bridge_probe)
@@ -395,19 +422,28 @@ func _ready() -> void:
 		var collision_shape := bridge_probe.find_child("RoadwayCollisionShape", true, false) as CollisionShape3D
 		var collision_bodies := bridge_probe.find_children("*", "StaticBody3D", true, false)
 		var roadway_collision := collision_shape.shape as ConcavePolygonShape3D if collision_shape != null else null
+		var stairs_body := bridge_probe.find_child("PedestrianStairsCollision", true, false) as StaticBody3D
+		var stairs_collision_shape := bridge_probe.find_child("PedestrianStairsCollisionShape", true, false) as CollisionShape3D
+		var stairs_collision := stairs_collision_shape.shape as ConcavePolygonShape3D if stairs_collision_shape != null else null
 		bridge_runtime_ok = (
 			collision_body != null
 			and roadway_collision != null
 			and roadway_collision.get_faces().size() == 2688
-			and collision_bodies.size() == 1
+			and stairs_body != null
+			and stairs_collision != null
+			and stairs_collision.get_faces().size() == 9216
+			and collision_bodies.size() == 2
 			and bool(bridge_probe.call("has_driveable_collision"))
+			and bool(bridge_probe.call("has_pedestrian_stairs_collision"))
+			and int(bridge_probe.call("get_pedestrian_stairs_collision_triangle_count")) == 3072
 			and str(bridge_probe.get("model_path")) == "res://assets/world/futuristic_bridge_v5_v2.glb"
+			and str(bridge_probe.get("stairs_mesh_name")) == "Upper_Spiral_Stairs"
 		)
 		bridge_probe.queue_free()
 	if bridge_runtime_ok:
 		passed += 1
 	else:
-		push_error("SMOKE FAIL: bridge V5 lower roadway/ramp collision is missing or malformed")
+		push_error("SMOKE FAIL: bridge V5 roadway/ramp or pedestrian-stair collision is missing or malformed")
 		failed += 1
 
 	# 14. Steering sensitivity must be configurable and persisted from Settings.

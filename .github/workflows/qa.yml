@@ -25,6 +25,9 @@ jobs:
       - name: Verify repository layout and static resources
         run: python3 tools/qa/verify_repository_integrity.py
 
+      - name: Generate exact V5 pedestrian-stair collision data for headless QA
+        run: python3 tools/qa/generate_bridge_stairs_collision.py
+
       - name: Setup Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
