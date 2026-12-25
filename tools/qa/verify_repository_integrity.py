@@ -170,37 +170,14 @@ check("Git attributes keep GLB assets binary", "*.glb binary" in attributes_text
 # Android APK export remains manual. A/B previews are integration-only;
 # the default main branch may export production builds only.
 android_text = android_workflow_path.read_text(encoding="utf-8") if android_workflow_path.is_file() else ""
-manual_only = bool(re.search(r'^\s*workflow_dispatch:\s*
-
-qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_file() else ""
-qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
-check("PR QA runs import and tests without exporting an APK", qa_ok)
-
-print(f"\nREPOSITORY INTEGRITY — PASSED: {PASSES} | FAILED: {len(FAILURES)}")
-if FAILURES:
-    for failure in FAILURES:
-        print(" - " + failure)
-    sys.exit(1)
-, android_text, re.M)) and not bool(
-    re.search(r'^\s*(?:push|pull_request):\s*
-
-qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_file() else ""
-qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
-check("PR QA runs import and tests without exporting an APK", qa_ok)
-
-print(f"\nREPOSITORY INTEGRITY — PASSED: {PASSES} | FAILED: {len(FAILURES)}")
-if FAILURES:
-    for failure in FAILURES:
-        print(" - " + failure)
-    sys.exit(1)
-, android_text, re.M)
-)
+root_trigger_lines = {line.strip() for line in android_text.splitlines() if line.startswith("  ") and not line.startswith("    ")}
+manual_only = "workflow_dispatch:" in root_trigger_lines and "push:" not in root_trigger_lines and "pull_request:" not in root_trigger_lines
 expected_branch_policy = (
     "if: github.ref == 'refs/heads/feature/v12-complete-integration' || "
     "(github.ref == 'refs/heads/main' && inputs.preview_variant == 'production')"
 )
 ab_guard = (
-    "if: \${{ inputs.preview_variant == 'A' || inputs.preview_variant == 'B' }}" in android_text
+    "if: ${{ inputs.preview_variant == 'A' || inputs.preview_variant == 'B' }}" in android_text
     and 'GITHUB_REF" != "refs/heads/feature/v12-complete-integration"' in android_text
 )
 main_gate = expected_branch_policy in android_text and ab_guard
@@ -213,7 +190,7 @@ qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_fi
 qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
 check("PR QA runs import and tests without exporting an APK", qa_ok)
 
-print(f"\nREPOSITORY INTEGRITY — PASSED: {PASSES} | FAILED: {len(FAILURES)}")
+print(f"\\nREPOSITORY INTEGRITY — PASSED: {PASSES} | FAILED: {len(FAILURES)}")
 if FAILURES:
     for failure in FAILURES:
         print(" - " + failure)
