@@ -190,11 +190,11 @@ jobs:
         run: |
           set -euo pipefail
           {
-            printf 'variant=%s\\n' "$PREVIEW_VARIANT"
-            printf 'branch=%s\\n' "$GITHUB_REF_NAME"
-            printf 'commit=%s\\n' "$GITHUB_SHA"
-            printf 'bridge_asset=%s\\n' "assets/world/futuristic_bridge_v5_v2.glb"
-            printf 'mountain_chunks=%s\\n' "mountain_pass,mountain_ridge"
+            echo "variant=$PREVIEW_VARIANT"
+            echo "branch=$GITHUB_REF_NAME"
+            echo "commit=$GITHUB_SHA"
+            echo "bridge_asset=assets/world/futuristic_bridge_v5_v2.glb"
+            echo "mountain_chunks=mountain_pass,mountain_ridge"
           } > build/out/build-info.txt
           cat build/out/build-info.txt
 
