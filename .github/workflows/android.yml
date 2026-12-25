@@ -9,8 +9,8 @@ permissions:
 
 jobs:
   android-debug:
-    # A manual dispatch from a test branch must never export an APK.
-    if: github.ref == 'refs/heads/main'
+    # Manual debug builds are allowed from main and the validated V12 integration branch only.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/v12-complete-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
