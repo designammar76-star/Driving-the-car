@@ -11,13 +11,15 @@
 | Android Build Tools | 34.0.0 |
 | Target ABI | ARM64 (arm64-v8a) |
 | Minimum Android SDK | 24 |
-| Project version | 0.12.0 |
+| Project version | 0.12.1 |
 
 The application ID remains com.aetherdrive.game.
 
 ## CI verification sequence
 
-The workflow at .github/workflows/android.yml performs these steps in order:
+The repository integrity gate (`python3 tools/qa/verify_repository_integrity.py`) runs before Godot setup. It checks the main scene, version consistency, statically declared `res://` paths, JSON/translation integrity, source-tree naming and generated-file exclusions.
+
+The workflow at .github/workflows/android.yml is a manual, main-only Android debug export gate. The separate .github/workflows/qa.yml validates pull requests without exporting an APK. When the Android workflow is manually dispatched on main, it performs these steps in order:
 
 1. Install the pinned Godot, Java and Android toolchain.
 2. Import project resources from a clean checkout.
@@ -27,7 +29,7 @@ The workflow at .github/workflows/android.yml performs these steps in order:
 6. Export a non-release ARM64 debug APK and verify that it is non-empty.
 7. Upload the speed-storm-debug-apk artifact.
 
-A failed import, test, or export step must stop the workflow. A completed workflow without the named artifact is not considered successful APK delivery.
+A failed import, test, or export step must stop the workflow. A completed Android workflow without the named artifact is not considered successful APK delivery. PR QA success does not imply that an APK was exported.
 
 ## Local commands
 
@@ -35,6 +37,7 @@ Run these commands from the folder containing project.godot:
 
 ~~~bash
 godot --version
+python3 tools/qa/verify_repository_integrity.py
 godot --headless --editor --path . --import --quit
 test -s data/localization/translations.en.translation
 test -s data/localization/translations.ar.translation

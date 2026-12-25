@@ -1,14 +1,13 @@
 extends Node3D
 class_name ModernFountainController
 
-## Loads the approved fountain GLB and adds lightweight animated water effects.
-## The V12 procedural fountain remains active only when the approved GLB is absent.
+## Adds only the water jets and mist around the separately-instanced approved GLB.
+## The fountain model itself is placed directly by LandmarkLoader as a standalone asset.
 
-@export var model_path: String = "res://assets/world/modern_fountain.glb"
 @export_range(1, 12, 1) var jet_count: int = 5
 @export_range(4, 32, 1) var particles_per_jet: int = 12
-@export_range(0.5, 3.0, 0.1) var jet_radius: float = 1.35
-@export_range(0.5, 3.0, 0.1) var jet_origin_height: float = 1.45
+@export_range(0.5, 3.0, 0.1) var jet_radius: float = 1.12
+@export_range(0.3, 2.0, 0.01) var jet_origin_height: float = 0.54
 @export_range(2.0, 8.0, 0.1) var max_jet_velocity: float = 6.2
 
 var _jet_process_materials: Array[ParticleProcessMaterial] = []
@@ -16,11 +15,6 @@ var _elapsed: float = 0.0
 
 
 func _ready() -> void:
-	if not _mount_approved_model():
-		push_warning("ModernFountain: approved GLB is not available at %s; keeping the V12 fallback." % model_path)
-		return
-
-	_remove_legacy_fountain()
 	_create_water_jets()
 	_create_mist()
 
@@ -39,37 +33,6 @@ func _process(delta: float) -> void:
 			cos(phase * 0.87) * 0.22
 		)
 		_jet_process_materials[index].direction = direction.normalized()
-
-
-func _mount_approved_model() -> bool:
-	if not ResourceLoader.exists(model_path):
-		return false
-
-	var packed := load(model_path) as PackedScene
-	if packed == null:
-		push_warning("ModernFountain: resource is not a PackedScene: %s" % model_path)
-		return false
-
-	var model_instance: Node = packed.instantiate()
-	if model_instance == null:
-		push_warning("ModernFountain: failed to instantiate %s" % model_path)
-		return false
-
-	var model_root := Node3D.new()
-	model_root.name = "ApprovedFountainGLB"
-	add_child(model_root)
-	model_root.add_child(model_instance)
-	return true
-
-
-func _remove_legacy_fountain() -> void:
-	var parent_node := get_parent()
-	if parent_node == null:
-		return
-
-	var legacy := parent_node.get_node_or_null("DancingFountain")
-	if legacy != null and legacy != self:
-		legacy.queue_free()
 
 
 func _create_water_jets() -> void:
@@ -120,7 +83,7 @@ func _create_mist() -> void:
 	mist.lifetime = 1.8
 	mist.emitting = true
 	mist.local_coords = true
-	mist.position.y = jet_origin_height * 0.65
+	mist.position.y = jet_origin_height + 0.25
 	mist.visibility_aabb = AABB(Vector3(-4.0, -1.0, -4.0), Vector3(8.0, 6.0, 8.0))
 
 	var process_material := ParticleProcessMaterial.new()

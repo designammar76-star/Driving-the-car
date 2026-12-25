@@ -17,7 +17,7 @@ const SPEC_MAP: Dictionary = {
 		"spec": "res://data/vehicles/apex_coupe_r.json"
 	},
 	"solaris_hyper": {
-		"model": "res://assets/vehicles/futuristic_hypercar_v2.glb",
+		"model": "res://assets/vehicles/solaris_hyper.glb",
 		"spec": "res://data/vehicles/solaris_hyper.json"
 	}
 }
@@ -63,3 +63,6 @@ func _ready() -> void:
 	vehicle_body.spec_path = spec_path
 	vehicle_body._load_spec()
 	vehicle_body.apply_vehicle_configuration()
+	var damage_system := vehicle_body.get_node_or_null("ImpactDamageSystem")
+	if damage_system != null and damage_system.has_method("set_visual_root"):
+		damage_system.call("set_visual_root", instance)

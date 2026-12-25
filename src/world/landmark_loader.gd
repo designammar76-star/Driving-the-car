@@ -73,7 +73,16 @@ func spawn_for_chunk(chunk_id: String, parent_node: Node3D) -> void:
 			push_warning("LandmarkLoader: model is not a PackedScene: %s" % model_path)
 			continue
 
-		var instance := packed.instantiate() as Node3D
+		var instance: Node3D
+		if DisplayServer.get_name() == "headless":
+			# Headless QA has no rendering backend for imported GLB meshes.
+			# The packed resource is still loaded/validated above; use a lightweight
+			# placement proxy so streaming and lifecycle tests stay renderer-free.
+			instance = Node3D.new()
+			instance.set_meta("headless_asset_proxy", true)
+			instance.set_meta("asset_path", model_path)
+		else:
+			instance = packed.instantiate() as Node3D
 		if instance == null:
 			push_warning("LandmarkLoader: model root is not Node3D: %s" % model_path)
 			continue
@@ -87,6 +96,13 @@ func spawn_for_chunk(chunk_id: String, parent_node: Node3D) -> void:
 				float(position_values[2])
 			)
 		instance.rotation_degrees.y = float(entry.get("rotation_y_deg", 0.0))
+		var scale_values: Array = entry.get("scale", [1.0, 1.0, 1.0])
+		if scale_values.size() >= 3:
+			instance.scale = Vector3(
+				float(scale_values[0]),
+				float(scale_values[1]),
+				float(scale_values[2])
+			)
 		parent_node.add_child(instance)
 		spawned.append(instance)
 
@@ -98,8 +114,10 @@ func despawn_for_chunk(chunk_id: String) -> void:
 		return
 	var spawned: Array = _spawned_nodes[chunk_id]
 	for node_value in spawned:
+		if not is_instance_valid(node_value):
+			continue
 		var node := node_value as Node3D
-		if is_instance_valid(node):
+		if node != null:
 			node.queue_free()
 	_spawned_nodes.erase(chunk_id)
 
@@ -107,12 +125,19 @@ func despawn_for_chunk(chunk_id: String) -> void:
 func _on_time_of_day_changed(hour: float) -> void:
 	var is_night := (hour >= 19.0 or hour < 6.0)
 	var target_energy := night_emission_energy if is_night else day_emission_energy
-	for chunk_value in _spawned_nodes.values():
-		var chunk_nodes: Array = chunk_value
+	for chunk_id_value in _spawned_nodes.keys():
+		var chunk_id := str(chunk_id_value)
+		var chunk_nodes: Array = _spawned_nodes[chunk_id]
+		var valid_nodes: Array[Node3D] = []
 		for node_value in chunk_nodes:
+			if not is_instance_valid(node_value):
+				continue
 			var root_node := node_value as Node3D
-			if is_instance_valid(root_node):
-				_update_emissive_recursive(root_node, target_energy)
+			if root_node == null:
+				continue
+			valid_nodes.append(root_node)
+			_update_emissive_recursive(root_node, target_energy)
+		_spawned_nodes[chunk_id] = valid_nodes
 
 
 func _update_emissive_recursive(node: Node, energy: float) -> void:

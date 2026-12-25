@@ -6,12 +6,16 @@ extends Control
 @onready var mode_opt: OptionButton = %DrivingModeOption
 @onready var lang_opt: OptionButton = %LanguageOption
 @onready var volume_slider: HSlider = %VolumeSlider
+@onready var steering_sensitivity_label: Label = %LblSteeringSensitivity
+@onready var steering_sensitivity_slider: HSlider = %SteeringSensitivitySlider
 @onready var btn_back: Button = %BtnBack
 
 const PRESET_KEYS := ["LOW", "MEDIUM", "HIGH"]
 const FPS_KEYS := [30, 60]
 const MODE_KEYS := ["SIMULATION", "SPORT", "ARCADE"]
 const LANG_KEYS := ["en", "ar"]
+const STEERING_SENSITIVITY_MIN := 0.5
+const STEERING_SENSITIVITY_MAX := 1.5
 
 func _ready() -> void:
 	preset_opt.clear()
@@ -36,13 +40,27 @@ func _ready() -> void:
 	lang_opt.selected = 1 if current_lang == "ar" else 0
 
 	volume_slider.value = AudioManager.master_volume
+	steering_sensitivity_label.text = tr("SETTINGS_STEERING_SENSITIVITY")
+	steering_sensitivity_slider.value = clampf(
+		float(SaveManager.get_setting("steering_sensitivity", 1.0)),
+		STEERING_SENSITIVITY_MIN,
+		STEERING_SENSITIVITY_MAX
+	)
 
 	preset_opt.item_selected.connect(func(i): GraphicsManager.apply_preset(PRESET_KEYS[i]))
 	fps_opt.item_selected.connect(func(i): GraphicsManager.set_fps_cap(FPS_KEYS[i]))
 	mode_opt.item_selected.connect(func(i): EventBus.driving_mode_changed.emit(MODE_KEYS[i]))
 	lang_opt.item_selected.connect(func(i): AndroidBridge.apply_language(LANG_KEYS[i]))
 	volume_slider.value_changed.connect(func(v): AudioManager.set_master_volume(v))
+	steering_sensitivity_slider.value_changed.connect(_on_steering_sensitivity_changed)
 	btn_back.pressed.connect(_on_back)
+
+
+func _on_steering_sensitivity_changed(value: float) -> void:
+	SaveManager.set_setting(
+		"steering_sensitivity",
+		clampf(value, STEERING_SENSITIVITY_MIN, STEERING_SENSITIVITY_MAX)
+	)
 
 func _on_back() -> void:
 	AndroidBridge.vibrate_light()

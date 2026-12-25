@@ -130,3 +130,8 @@ func repair_all() -> void:
 	if body_mesh_root != null:
 		body_mesh_root.rotation = _base_mesh_rot
 	EventBus.vehicle_damage_updated.emit(0.0, zone_damage.duplicate())
+
+
+func set_visual_root(root: Node3D) -> void:
+	body_mesh_root = root
+	_base_mesh_rot = root.rotation if root != null else Vector3.ZERO

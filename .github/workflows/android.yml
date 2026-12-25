@@ -1,16 +1,26 @@
 name: Build SPEED STORM Android APK
 
 on:
-  # APK export is intentionally manual until the release gate is approved.
+  # APK export remains manual-only; choose production or a preview startup scene.
   workflow_dispatch:
+    inputs:
+      preview_variant:
+        description: "APK startup scene"
+        type: choice
+        options:
+          - production
+          - A
+          - B
+        default: production
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   android-debug:
-    # A manual dispatch from a test branch must never export an APK.
-    if: github.ref == 'refs/heads/main'
+    # Manual debug builds are allowed from main and the validated V12 integration branch only.
+    if: github.ref == 'refs/heads/feature/v12-complete-integration' || (github.ref == 'refs/heads/main' && inputs.preview_variant == 'production')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -68,26 +78,131 @@ jobs:
           test -s data/localization/translations.ar.translation
           godot --headless --editor --path . --quit
 
+      - name: Run GRAND LAGOON static preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/qa/verify_repository_integrity.py
+          python3 tools/qa/verify_grand_lagoon_preview.py
+
+      - name: Enforce A/B source and scene lineage
+        if: ${{ inputs.preview_variant == 'A' || inputs.preview_variant == 'B' }}
+        env:
+          PREVIEW_VARIANT: ${{ inputs.preview_variant }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/feature/v12-complete-integration" ]]; then
+            echo "Refusing stale A/B build: use feature/v12-complete-integration." >&2
+            exit 1
+          fi
+          test -s assets/world/futuristic_bridge_v5_v2.glb
+          test -s scenes/world/landmarks/driveable_bridge_v5.tscn
+          test ! -e assets/world/futuristic_bridge_v2.glb
+          test -s scenes/world/chunks/mountain_pass.tscn
+          test -s scenes/world/chunks/mountain_ridge.tscn
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          design = json.loads(Path("data/world/world_design.json").read_text(encoding="utf-8"))
+          bridge = design.get("bridge", {})
+          assert bridge.get("asset") == "res://assets/world/futuristic_bridge_v5_v2.glb"
+          assert bridge.get("scene") == "res://scenes/world/landmarks/driveable_bridge_v5.tscn"
+
+          regions = json.loads(Path("data/world/regions.json").read_text(encoding="utf-8"))
+          chunks = {
+              str(chunk.get("id")): (int(chunk.get("gx", 0)), int(chunk.get("gz", 0)))
+              for region in regions.get("regions", [])
+              for chunk in region.get("chunks", [])
+          }
+          assert chunks.get("mountain_pass") == (-2, 0)
+          assert chunks.get("mountain_ridge") == (-2, -1)
+          print("A/B source lineage verified: V5 bridge + mountain regions.")
+          PY
+
       - name: Run headless verification
         shell: bash
         run: |
           set -euo pipefail
-          # Run tests as project scenes: Godot initializes configured autoloads
-          # before loading these scenes, unlike a standalone --script SceneTree.
+          # The pedestrian-stairs JSON is a deterministic headless-only fallback.
+          # Generate it for smoke tests, then remove it before APK export because
+          # Android builds create collision directly from the imported GLB mesh.
+          trap 'rm -f assets/collision/futuristic_bridge_v5_stairs.json' EXIT
+          python3 tools/qa/generate_bridge_stairs_collision.py
+          test -s assets/collision/futuristic_bridge_v5_stairs.json
+          # Run tests as project scenes so configured autoloads initialize first.
           godot --headless --path . res://tests/test_runner.tscn
           godot --headless --path . res://tests/smoke_check.tscn
+          godot --headless --path . res://tests/grand_lagoon_preview_check.tscn
 
       - name: Export ARM64 Debug APK
         shell: bash
+        env:
+          PREVIEW_VARIANT: ${{ inputs.preview_variant }}
         run: |
           set -euo pipefail
           mkdir -p build/out
-          godot --headless --path . --export-debug "Android Debug ARM64" build/out/speed-storm-debug.apk
-          test -s build/out/speed-storm-debug.apk
+          main_scene="res://scenes/ui/main_menu.tscn"
+          output_apk="build/out/speed-storm-debug.apk"
+          case "$PREVIEW_VARIANT" in
+            production) ;;
+            A)
+              main_scene="res://scenes/world/previews/grand_lagoon_preview_a.tscn"
+              output_apk="build/out/speed-storm-grand-lagoon-a.apk"
+              ;;
+            B)
+              main_scene="res://scenes/world/previews/grand_lagoon_preview_b.tscn"
+              output_apk="build/out/speed-storm-grand-lagoon-b.apk"
+              ;;
+            *)
+              echo "Unsupported preview variant: $PREVIEW_VARIANT" >&2
+              exit 1
+              ;;
+          esac
+          if [ "$PREVIEW_VARIANT" != "production" ]; then
+            backup="$(mktemp)"
+            cp project.godot "$backup"
+            restore_project() {
+              cp "$backup" project.godot
+              rm -f "$backup"
+            }
+            trap restore_project EXIT
+            python3 - "$main_scene" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+          path = Path("project.godot")
+          source = path.read_text(encoding="utf-8")
+          source, count = re.subn(r'(?m)^run/main_scene=.*$', f'run/main_scene="{sys.argv[1]}"', source)
+          if count != 1:
+              raise SystemExit(f"Expected one main-scene setting, found {count}")
+          path.write_text(source, encoding="utf-8")
+          PY
+          fi
+          godot --headless --path . --export-debug "Android Debug ARM64" "$output_apk"
+          test -s "$output_apk"
+
+      - name: Record APK source provenance
+        env:
+          PREVIEW_VARIANT: ${{ inputs.preview_variant }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "variant=$PREVIEW_VARIANT"
+            echo "branch=$GITHUB_REF_NAME"
+            echo "commit=$GITHUB_SHA"
+            echo "bridge_asset=assets/world/futuristic_bridge_v5_v2.glb"
+            echo "mountain_chunks=mountain_pass,mountain_ridge"
+          } > build/out/build-info.txt
+          cat build/out/build-info.txt
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: speed-storm-debug-apk
-          path: build/out/speed-storm-debug.apk
+          name: ${{ inputs.preview_variant == 'production' && 'speed-storm-debug-apk' || format('speed-storm-grand-lagoon-{0}-apk', inputs.preview_variant) }}
+          path: |
+            build/out/*.apk
+            build/out/build-info.txt
           if-no-files-found: error

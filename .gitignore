@@ -1,0 +1,26 @@
+# Godot editor/import cache and generated translations
+.godot/
+.import/
+*.translation
+
+# Generated build/export output
+/build/
+/export.cfg
+
+# Local signing material and machine-specific Android configuration
+*.jks
+*.keystore
+*.p12
+*.pfx
+debug.keystore
+local.properties
+.env
+.env.*
+
+# Temporary/editor output
+*.tmp
+*.bak
+*.bak_*
+*.log
+.DS_Store
+Thumbs.db
