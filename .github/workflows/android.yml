@@ -72,8 +72,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Run tests as project scenes: Godot initializes configured autoloads
-          # before loading these scenes, unlike a standalone --script SceneTree.
+          # The pedestrian-stairs JSON is a deterministic headless-only fallback.
+          # Generate it for smoke tests, then remove it before APK export because
+          # Android builds create collision directly from the imported GLB mesh.
+          trap 'rm -f assets/collision/futuristic_bridge_v5_stairs.json' EXIT
+          python3 tools/qa/generate_bridge_stairs_collision.py
+          test -s assets/collision/futuristic_bridge_v5_stairs.json
+          # Run tests as project scenes so configured autoloads initialize first.
           godot --headless --path . res://tests/test_runner.tscn
           godot --headless --path . res://tests/smoke_check.tscn
 
