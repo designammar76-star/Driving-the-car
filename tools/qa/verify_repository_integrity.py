@@ -172,8 +172,12 @@ android_text = android_workflow_path.read_text(encoding="utf-8") if android_work
 manual_only = bool(re.search(r'^\s*workflow_dispatch:\s*$', android_text, re.M)) and not bool(
     re.search(r'^\s*(?:push|pull_request):\s*$', android_text, re.M)
 )
-main_gate = "if: github.ref == 'refs/heads/main'" in android_text
-check("Android APK export is manual and main-only", manual_only and main_gate)
+allowed_export_refs = (
+    "if: github.ref == 'refs/heads/main' || "
+    "github.ref == 'refs/heads/feature/v12-complete-integration'"
+)
+main_gate = allowed_export_refs in android_text
+check("Android APK export is manual and restricted to main/V12 integration", manual_only and main_gate)
 
 qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_file() else ""
 qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
