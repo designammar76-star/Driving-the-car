@@ -167,17 +167,47 @@ check("Git ignores Godot caches, build outputs and local secrets", ignore_ok)
 attributes_text = attributes_path.read_text(encoding="utf-8") if attributes_path.is_file() else ""
 check("Git attributes keep GLB assets binary", "*.glb binary" in attributes_text)
 
-# Android export must never run automatically or on a feature branch.
+# Android APK export remains manual. A/B previews are integration-only;
+# the default main branch may export production builds only.
 android_text = android_workflow_path.read_text(encoding="utf-8") if android_workflow_path.is_file() else ""
-manual_only = bool(re.search(r'^\s*workflow_dispatch:\s*$', android_text, re.M)) and not bool(
-    re.search(r'^\s*(?:push|pull_request):\s*$', android_text, re.M)
+manual_only = bool(re.search(r'^\s*workflow_dispatch:\s*
+
+qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_file() else ""
+qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
+check("PR QA runs import and tests without exporting an APK", qa_ok)
+
+print(f"\nREPOSITORY INTEGRITY — PASSED: {PASSES} | FAILED: {len(FAILURES)}")
+if FAILURES:
+    for failure in FAILURES:
+        print(" - " + failure)
+    sys.exit(1)
+, android_text, re.M)) and not bool(
+    re.search(r'^\s*(?:push|pull_request):\s*
+
+qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_file() else ""
+qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
+check("PR QA runs import and tests without exporting an APK", qa_ok)
+
+print(f"\nREPOSITORY INTEGRITY — PASSED: {PASSES} | FAILED: {len(FAILURES)}")
+if FAILURES:
+    for failure in FAILURES:
+        print(" - " + failure)
+    sys.exit(1)
+, android_text, re.M)
 )
-allowed_export_refs = (
-    "if: github.ref == 'refs/heads/main' || "
-    "github.ref == 'refs/heads/feature/v12-complete-integration'"
+expected_branch_policy = (
+    "if: github.ref == 'refs/heads/feature/v12-complete-integration' || "
+    "(github.ref == 'refs/heads/main' && inputs.preview_variant == 'production')"
 )
-main_gate = allowed_export_refs in android_text
-check("Android APK export is manual and restricted to main/V12 integration", manual_only and main_gate)
+ab_guard = (
+    "if: \${{ inputs.preview_variant == 'A' || inputs.preview_variant == 'B' }}" in android_text
+    and 'GITHUB_REF" != "refs/heads/feature/v12-complete-integration"' in android_text
+)
+main_gate = expected_branch_policy in android_text and ab_guard
+check(
+    "Android APK export is manual; A/B are integration-only and main is production-only",
+    manual_only and main_gate,
+)
 
 qa_text = qa_workflow_path.read_text(encoding="utf-8") if qa_workflow_path.is_file() else ""
 qa_ok = "pull_request:" in qa_text and "branches: [ main ]" in qa_text and "res://tests/test_runner.tscn" in qa_text and "res://tests/smoke_check.tscn" in qa_text and "--export-debug" not in qa_text
