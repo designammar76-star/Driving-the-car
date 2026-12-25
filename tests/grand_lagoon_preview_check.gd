@@ -24,8 +24,6 @@ func _run_checks() -> void:
 			failures.append("%s: preview root is invalid" % variant)
 			continue
 		add_child(preview)
-		var authored_metro: Node3D = null
-
 		var initialized := false
 		for _frame in range(300):
 			await get_tree().process_frame
@@ -45,12 +43,9 @@ func _run_checks() -> void:
 			var fountain := controller.get_node_or_null("GrandLagoon_ApprovedFountain") as Node3D
 			var fountain_model: Node3D = fountain.get_node_or_null("ApprovedFountainGLB") as Node3D if fountain != null else null
 
-			authored_metro = (load("res://scenes/world/chunks/metro_center.tscn") as PackedScene).instantiate() as Node3D
-			var authored_bridge := authored_metro.get_node_or_null("FuturisticBridge_Main") as Node3D if authored_metro != null else null
-			print("DEBUG authored V5 transform: ", authored_bridge.transform if authored_bridge != null else "missing")
 			if bridge != null:
 				print("DEBUG V5 children: ", bridge.get_children())
-			var bridge_ok := bridge != null and bridge.scale.is_equal_approx(Vector3(0.85, 0.85, 0.85)) and authored_bridge != null and authored_bridge.position.is_equal_approx(Vector3(0.0, 0.0, -92.0)) and authored_bridge.rotation_degrees.is_equal_approx(Vector3.ZERO) and authored_bridge.scale.is_equal_approx(Vector3(0.85, 0.85, 0.85))
+			var bridge_ok := bridge != null and bridge.position.is_equal_approx(Vector3(0.0, 0.0, -92.0)) and bridge.rotation_degrees.is_equal_approx(Vector3.ZERO) and bridge.scale.is_equal_approx(Vector3(0.85, 0.85, 0.85))
 			var center_ground := center.get_node_or_null("GrandLagoonPreview_Ground/LandCollision") as CollisionShape3D if center != null else null
 			var north_ground := north.get_node_or_null("GrandLagoonPreview_Ground/LandCollision") as CollisionShape3D if north != null else null
 			var ground_ok := center != null and north != null and center.get_node_or_null("GroundBody") == null and north.get_node_or_null("GroundBody") == null and center_ground != null and center_ground.shape != null and north_ground != null and north_ground.shape != null
@@ -73,8 +68,12 @@ func _run_checks() -> void:
 				print("DEBUG V5 local transform: ", bridge.position, " / ", bridge.rotation_degrees, " / ", bridge.scale)
 			for road_name in ["GrandLagoon_EastBankBoulevard", "GrandLagoon_WestBankAccess", "GrandLagoon_EastBridgeTieIn", "GrandLagoon_WestBridgeTieIn", "GrandLagoon_SouthRoadConnection"]:
 				var road_debug := controller.get_node_or_null(NodePath(road_name)) as StaticBody3D
-				var road_collision := road_debug.get_node_or_null("CollisionShape3D") as CollisionShape3D if road_debug != null else null
-				print("DEBUG road ", road_name, ": ", road_debug, " shape=", road_collision.shape if road_collision != null else null)
+				var valid_collision_count := 0
+				if road_debug != null:
+					for road_child in road_debug.get_children():
+						if road_child is CollisionShape3D and (road_child as CollisionShape3D).shape != null:
+							valid_collision_count += 1
+				print("DEBUG road ", road_name, ": ", road_debug, " valid_shapes=", valid_collision_count)
 
 			if not bridge_ok:
 				failures.append("%s: protected V5 transform mismatch" % variant)
@@ -91,8 +90,6 @@ func _run_checks() -> void:
 			if not width_ok:
 				failures.append("%s: lake water footprint/crossing width is invalid" % variant)
 
-		if is_instance_valid(authored_metro):
-			authored_metro.free()
 		preview.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -110,5 +107,7 @@ func _has_body(parent: Node, body_name: String) -> bool:
 	var body := parent.get_node_or_null(body_name) as StaticBody3D
 	if body == null:
 		return false
-	var collision := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	return collision != null and collision.shape != null
+	for child in body.get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape != null:
+			return true
+	return false

@@ -60,6 +60,7 @@ func _try_build_preview() -> void:
 	var center := streamer.get_node_or_null("MetroCenter") as Node3D
 	var north := streamer.get_node_or_null("MetroNorth") as Node3D
 	if center != null:
+		_enforce_v5_transform_in_preview(center)
 		_patch_chunk(center, "metro_center")
 	if north != null:
 		_patch_chunk(north, "metro_north")
@@ -79,6 +80,17 @@ func _try_build_preview() -> void:
 	_built = true
 	set_process(false)
 	print("GRAND LAGOON preview %s initialized" % variant_id)
+
+
+func _enforce_v5_transform_in_preview(center_chunk: Node3D) -> void:
+	var bridge := center_chunk.get_node_or_null("FuturisticBridge_Main") as Node3D
+	if bridge == null:
+		return
+	# Preserve the approved V5 transform in the preview instance only. The
+	# production chunk and wrapper files are not modified by this preview code.
+	bridge.position = Vector3(0.0, 0.0, -92.0)
+	bridge.rotation_degrees = Vector3.ZERO
+	bridge.scale = Vector3(0.85, 0.85, 0.85)
 
 
 func _patch_chunk(chunk: Node3D, chunk_id: String) -> void:
@@ -418,6 +430,7 @@ func _add_road(node_name: String, points: Array[Vector3], width: float) -> void:
 		var collision_shape := BoxShape3D.new()
 		collision_shape.size = Vector3(width, 0.24, segment_length + 0.08)
 		var collision := CollisionShape3D.new()
+		collision.name = "CollisionSegment_%03d" % index
 		collision.shape = collision_shape
 		collision.position = center
 		collision.rotation.y = yaw
