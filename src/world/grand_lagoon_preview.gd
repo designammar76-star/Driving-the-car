@@ -110,6 +110,13 @@ func _patch_chunk(chunk: Node3D, chunk_id: String) -> void:
 	_add_land_collision(chunk, land_mesh, "GrandLagoonPreview_Ground", "LandCollision")
 
 	if chunk_id == "metro_center":
+		# Keep the preview copy aligned with the protected production V5 placement.
+		# This assignment is isolated to the preview instance; source scene/assets stay untouched.
+		var protected_bridge := chunk.get_node_or_null("FuturisticBridge_Main") as Node3D
+		if protected_bridge != null:
+			protected_bridge.position = Vector3(0.0, 0.0, -92.0)
+			protected_bridge.rotation_degrees = Vector3.ZERO
+			protected_bridge.scale = Vector3.ONE * 0.85
 		_relocate_center_content(chunk)
 	else:
 		_relocate_north_content(chunk)
