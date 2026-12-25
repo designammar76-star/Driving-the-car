@@ -2,6 +2,16 @@
 
 > Living project plan. Update the status checkboxes and evidence whenever work is merged or verified. Do not silently skip a milestone or mark a feature complete because its files merely exist.
 
+## Current plan documents (2026-12-25)
+
+The current execution baseline is indexed in [SPEED_STORM_CURRENT_PLAN.md](SPEED_STORM_CURRENT_PLAN.md). Detailed implementation contracts:
+- [World environment, lake and roads](WORLD_ENVIRONMENT_PLAN.md)
+- [Unified physics architecture](UNIFIED_PHYSICS_PLAN.md)
+- [Asset pipeline, performance and QA](ASSET_PIPELINE_QA_PLAN.md)
+
+These documents supersede informal planning notes where they clarify current approved decisions. Preserve Bridge V5 and its collision implementation. Do not approve the lake/urban layout until both in-game prototypes have been reviewed.
+
+
 ## Project baseline
 
 - Engine: Godot 4.3.0; Android ARM64; Mobile renderer / Vulkan.
@@ -114,3 +124,6 @@
 
 - 2026-12-24: Created the living plan from the agreed SPEED STORM design and current repository inspection.
 - 2026-12-24: Integrated the touch wheel, friction-ellipse tire limit, camera follow, vehicle asset mapping, approved asset manifests and selective-collision wrapper for bridge V5. Fountain jet origins now align with the authored nozzle ring. Godot QA and physical-device verification remain mandatory.
+
+
+- 2026-12-25: Added the current plan index and detailed world, unified-physics, and asset/QA plans. Repository audit confirms default gravity 9.81 m/s², 60 Hz physics, existing RigidBody3D vehicle controller, and Z-longitudinal lake mesh. Spatial alignment of the marina Chunk relative to the protected V5 bridge remains an explicit mapping task.
